@@ -5685,7 +5685,7 @@ function StatsSection({ stats, events }) {
         setIsCardActive(true);
         setTimeout(() => setIsCardActive(false), 200);
 
-        if (typeof window.confetti === 'function') {
+        if (typeof window.confetti === 'function' && e?.currentTarget) {
             const rect = e.currentTarget.getBoundingClientRect();
             const x = (rect.left + rect.width / 2) / window.innerWidth;
             const y = (rect.top + rect.height / 2) / window.innerHeight;
@@ -5747,57 +5747,96 @@ function StatsSection({ stats, events }) {
         }
     };
 
+    const handleCardClick = (e) => {
+        triggerFireworks(e);
+    };
+
     return (
         <div className="p-4 pb-12 space-y-4 text-[#EFF0EA]">
             {/* 1. 年度藝人焦點區塊 */}
             {isArtistOfTheYearVisible && (
                 <div className="space-y-2">
-    <h3 className="flex items-center justify-center gap-2.5 leading-none text-center">
-        {/* 左側皇冠圖示 */}
-        <img
-            src="./image/icons/crown.png"
-            alt="年度藝人"
-            className="w-5 h-5 object-contain filter invert brightness-200 sepia shrink-0"
-        />
+                    <h3 className="flex items-center justify-center gap-2.5 leading-none text-center">
+                        {/* 左側皇冠圖示 */}
+                        <img
+                            src="./image/icons/crown.png"
+                            alt="年度藝人"
+                            className="w-5 h-5 object-contain filter invert brightness-200 sepia shrink-0"
+                        />
 
-        {/* 中央雙語標題 */}
-        <span className="inline-flex flex-wrap items-baseline justify-center gap-2 min-w-0">
-            <span className="font-['PingFang_TC','Hiragino_Maru_Gothic_ProN',sans-serif] font-bold text-[14px] leading-tight text-[#DFC8A6] tracking-[0.02em]">
-                {currentYear}年度藝人
-            </span>
-            <span className="font-['PingFang_TC','Hiragino_Maru_Gothic_ProN',sans-serif] font-semibold text-[14px] leading-tight text-[#C5AB89]/90 tracking-[0.02em] uppercase">
-                Artist of the Year
-            </span>
-        </span>
+                        {/* 中央雙語標題 */}
+                        <span className="inline-flex flex-wrap items-baseline justify-center gap-2 min-w-0">
+                            <span className="font-['PingFang_TC','Hiragino_Maru_Gothic_ProN',sans-serif] font-bold text-[14px] leading-tight text-[#DFC8A6] tracking-[0.02em]">
+                                {currentYear}年度藝人
+                            </span>
+                            <span className="font-['PingFang_TC','Hiragino_Maru_Gothic_ProN',sans-serif] font-semibold text-[14px] leading-tight text-[#C5AB89]/90 tracking-[0.02em] uppercase">
+                                Artist of the Year
+                            </span>
+                        </span>
 
-        {/* 右側皇冠圖示 */}
-        <img
-            src="./image/icons/crown.png"
-            alt=""
-            aria-hidden="true"
-            className="w-5 h-5 object-contain filter invert brightness-200 sepia shrink-0"
-        />
-    </h3>
+                        {/* 右側皇冠圖示 */}
+                        <img
+                            src="./image/icons/crown.png"
+                            alt=""
+                            aria-hidden="true"
+                            className="w-5 h-5 object-contain filter invert brightness-200 sepia shrink-0"
+                        />
+                    </h3>
 
                     <div
-                        onClick={triggerFireworks}
-                        style={{
-                            borderRadius: '26px',
-                            background: 'linear-gradient(135deg, rgba(55, 107, 109, 0.92) 0%, rgba(55, 107, 109, 0.72) 50%, rgba(31, 66, 68, 0.58) 100%)',
-                            border: '1px solid rgba(252, 159, 77, 0.42)',
-                            boxShadow: `
-                                inset 0 0 0 1px rgba(200, 140, 80, 0.15),
-                                inset 1px 0 0 0 rgba(200, 140, 80, 0.45),
-                                inset 1px 0 0 0 rgba(255, 215, 160, 0.30),
-                                inset 0 1px 0 0 rgba(255, 215, 160, 0.90),
-                                0 0 6px rgba(224, 168, 107, 0.5)
-                            `,
-                            isolation: 'isolate'
-                        }}
-                        className={`w-full rounded-[26px] p-4 cursor-pointer transition-all duration-200 transform-gpu overflow-visible relative ${
-                            isCardActive ? 'scale-95' : 'hover:scale-[1.01]'
-                        }`}
-                    >
+    onClick={handleCardClick}
+    style={{
+        borderRadius: '26px',
+        backgroundColor: '#132620',
+        backgroundImage: `
+            radial-gradient(circle at 85% 12%, rgba(245, 230, 204, 0.14) 0%, rgba(245, 230, 204, 0) 48%),
+            linear-gradient(135deg, rgba(34, 62, 53, 0.96) 0%, rgba(19, 38, 32, 0.95) 55%, rgba(11, 23, 19, 0.98) 100%)
+        `,
+        border: '1px solid rgba(223, 200, 166, 0.45)',
+        boxShadow: `
+            inset 0 0 0 1px rgba(223, 200, 166, 0.22),
+            inset 0 1px 0 0 rgba(255, 247, 232, 0.45),
+            0 4px 14px rgba(0, 0, 0, 0.45)
+        `,
+        isolation: 'isolate'
+    }}
+    className={`w-full rounded-[26px] p-4 cursor-pointer transition-all duration-200 transform-gpu overflow-visible relative ${
+        isCardActive ? 'scale-95' : 'hover:scale-[1.01]'
+    }`}
+>
+    {/* 四邊內細框與四角票卡角花裝飾層 */}
+    <div className="pointer-events-none absolute inset-0 z-[1] overflow-visible">
+    {/* 左右兩側與上下橫線框（對稱留白，集中在中間段） */}
+    <div className="absolute bottom-[18px] left-[34px] right-[34px] h-[1px] bg-[#C5AB89]/55 pointer-events-none"></div>
+
+    {/* 左上角 */}
+    <div className="absolute top-[11px] left-[11px] w-8 h-8 pointer-events-none text-[#C5AB89]">
+        <svg className="absolute left-[3px] top-[3px] w-4 h-4 fill-[#C5AB89] rotate-[65deg] filter drop-shadow-[0_0_4px_rgba(197,171,137,0.8)]" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.38 5.38 0 0 1-4.76 4.36 5.38 5.38 0 0 1-5.74-5.74 5.38 5.38 0 0 1 4.36-4.76C12.92 3.04 12.46 3 12 3z"/></svg>
+        <span className="absolute left-[16px] -top-[5px] text-[15px] leading-none font-black text-[#C5AB89] drop-shadow-[0_0_4px_rgba(197,171,137,0.8)]">✦</span>
+        <span className="absolute left-[2px] top-[15px] text-[15px] leading-none font-black text-[#C5AB89] drop-shadow-[0_0_4px_rgba(197,171,137,0.8)]">✦</span>
+    </div>
+
+    {/* 右上角 */}
+    <div className="absolute top-[11px] right-[11px] w-8 h-8 pointer-events-none text-[#C5AB89]">
+        <svg className="absolute right-[3px] top-[3px] w-4 h-4 fill-[#C5AB89] -rotate-[65deg] filter drop-shadow-[0_0_4px_rgba(197,171,137,0.8)] scale-x-[-1]" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.38 5.38 0 0 1-4.76 4.36 5.38 5.38 0 0 1-5.74-5.74 5.38 5.38 0 0 1 4.36-4.76C12.92 3.04 12.46 3 12 3z"/></svg>
+        <span className="absolute right-[16px] -top-[4px] text-[15px] leading-none font-black text-[#C5AB89] drop-shadow-[0_0_4px_rgba(197,171,137,0.8)]">✦</span>
+        <span className="absolute right-[2px] top-[15px] text-[15px] leading-none font-black text-[#C5AB89] drop-shadow-[0_0_4px_rgba(197,171,137,0.8)]">✦</span>
+    </div>
+
+    {/* 左下角：改為與左上相同的缺角圓形 */}
+    <div className="absolute bottom-[11px] left-[11px] w-8 h-8 pointer-events-none text-[#C5AB89]">
+        <svg className="absolute left-[3px] bottom-[3px] w-4 h-4 fill-[#C5AB89] filter drop-shadow-[0_0_4px_rgba(197,171,137,0.8)]" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.38 5.38 0 0 1-4.76 4.36 5.38 5.38 0 0 1-5.74-5.74 5.38 5.38 0 0 1 4.36-4.76C12.92 3.04 12.46 3 12 3z"/></svg>
+        <span className="absolute left-[16px] bottom-[2px] text-[13px] leading-none font-black text-[#C5AB89] drop-shadow-[0_0_4px_rgba(197,171,137,0.8)]">✦</span>
+        <span className="absolute left-[3.5px] bottom-[16px] text-[15px] leading-none font-black text-[#C5AB89] drop-shadow-[0_0_4px_rgba(197,171,137,0.8)]">✦</span>
+    </div>
+
+    {/* 右下角：改為與右上相同的鏡像缺角圓形 */}
+    <div className="absolute bottom-[11px] right-[11px] w-8 h-8 pointer-events-none text-[#C5AB89] opacity-75">
+        <svg className="absolute right-[3px] bottom-[3px] w-4 h-4 fill-[#C5AB89] filter drop-shadow-[0_0_4px_rgba(197,171,137,0.8)] scale-x-[-1]" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.38 5.38 0 0 1-4.76 4.36 5.38 5.38 0 0 1-5.74-5.74 5.38 5.38 0 0 1 4.36-4.76C12.92 3.04 12.46 3 12 3z"/></svg>
+        <span className="absolute right-[16px] bottom-[1.5px] text-[13px] leading-none font-black text-[#C5AB89] drop-shadow-[0_0_4px_rgba(197,171,137,0.8)]">✦</span>
+        <span className="absolute right-[3.5px] bottom-[16px] text-[15px] leading-none font-black text-[#C5AB89] drop-shadow-[0_0_4px_rgba(197,171,137,0.8)]">✦</span>
+    </div>
+</div>
                         {/* 拍立得 1:1 照片相框：改為 overflow-visible 讓郵戳可跨出邊界 */}
                         <div className="relative w-full aspect-square rounded-2xl overflow-visible bg-white/5 backdrop-blur-md border border-[#C5AB89]/35 shadow-inner flex items-center justify-center">
                             {/* 照片與備援內容包在獨立的圓角裁切層裡 */}
@@ -5820,7 +5859,7 @@ function StatsSection({ stats, events }) {
                                 ) : (
                                     <div className="flex flex-col items-center justify-center p-4 text-center space-y-2">
                                         <div className="w-16 h-16 rounded-full bg-[#C5AB89]/20 flex items-center justify-center text-[#C5AB89] font-black text-xl border border-[#C5AB89]/40">
-                                            {activeArtistObj ? activeArtistObj.artist.slice(0, 1) : "🌟"}
+                                            {activeArtistObj ? activeArtistObj.artist.slice(0, 1) : ""}
                                         </div>
                                         <span className="text-xs font-bold text-[#EFF0EA]">
                                             {activeArtistObj ? activeArtistObj.artist : "尚無年度藝人紀錄"}
@@ -5844,156 +5883,157 @@ function StatsSection({ stats, events }) {
                             )}
 
                             {/* 跨壓拍立得框版的圓形 TOP 1 郵戳 */}
-                <div className="pointer-events-auto absolute -bottom-[44px] -right-[6px] z-[24] w-20 h-20 rotate-[16deg] select-none flex items-center justify-center drop-shadow-[0_0_9px_rgba(197,171,137,0.45)] drop-shadow-[0_3px_6px_rgba(0,0,0,0.75)]">
-    <svg
-        viewBox="0 0 100 100"
-        className="w-full h-full overflow-visible"
-        aria-label={`${currentYear} TOP 1`}
-    >
-        <defs>
-            {/* 香檳金金屬高光漸層 */}
-            <linearGradient id="champagne-gold-foil" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#F5E6CC" />
-                <stop offset="30%" stopColor="#C5AB89" />
-                <stop offset="55%" stopColor="#FFF7E8" />
-                <stop offset="80%" stopColor="#B3936B" />
-                <stop offset="100%" stopColor="#E6CFAF" />
-            </linearGradient>
+                            <div className="pointer-events-auto absolute -bottom-[44px] -right-[6px] z-[24] w-20 h-20 rotate-[16deg] select-none flex items-center justify-center drop-shadow-[0_0_9px_rgba(197,171,137,0.45)] drop-shadow-[0_3px_6px_rgba(0,0,0,0.75)]">
+                                <svg
+                                    viewBox="0 0 100 100"
+                                    className="w-full h-full overflow-visible"
+                                    aria-label={`${currentYear} TOP 1`}
+                                >
+                                    <defs>
+                                        {/* 香檳金金屬高光漸層 */}
+                                        <linearGradient id="champagne-gold-foil" x1="0%" y1="0%" x2="100%" y2="100%">
+                                            <stop offset="0%" stopColor="#F5E6CC" />
+                                            <stop offset="30%" stopColor="#C5AB89" />
+                                            <stop offset="55%" stopColor="#FFF7E8" />
+                                            <stop offset="80%" stopColor="#B3936B" />
+                                            <stop offset="100%" stopColor="#E6CFAF" />
+                                        </linearGradient>
 
-            {/* 漸層透明底：中央微透深墨綠（護住文字對比），向外平滑淡出至 0% 完全透明 */}
-            <radialGradient id="faded-transparent-bg" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#161E18" stopOpacity="0.48" />
-                <stop offset="62%" stopColor="#161E18" stopOpacity="0.24" />
-                <stop offset="100%" stopColor="#161E18" stopOpacity="0" />
-            </radialGradient>
+                                        {/* 漸層透明底：中央微透深墨綠（護住文字對比），向外平滑淡出至 0% 完全透明 */}
+                                        <radialGradient id="faded-transparent-bg" cx="50%" cy="50%" r="50%">
+                                            <stop offset="0%" stopColor="#161E18" stopOpacity="0.48" />
+                                            <stop offset="62%" stopColor="#161E18" stopOpacity="0.24" />
+                                            <stop offset="100%" stopColor="#161E18" stopOpacity="0" />
+                                        </radialGradient>
 
-            {/* 細膩燙金印泥質感濾鏡 */}
-            <filter id="gold-foil-ink" x="-15%" y="-15%" width="130%" height="130%">
-                <feTurbulence
-                    type="fractalNoise"
-                    baseFrequency="0.09"
-                    numOctaves="3"
-                    seed="24"
-                    result="noise"
-                />
-                <feDisplacementMap
-                    in="SourceGraphic"
-                    in2="noise"
-                    scale="1.1"
-                    xChannelSelector="R"
-                    yChannelSelector="G"
-                />
-            </filter>
-        </defs>
+                                        {/* 細膩燙金印泥質感濾鏡 */}
+                                        <filter id="gold-foil-ink" x="-15%" y="-15%" width="130%" height="130%">
+                                            <feTurbulence
+                                                type="fractalNoise"
+                                                baseFrequency="0.09"
+                                                numOctaves="3"
+                                                seed="24"
+                                                result="noise"
+                                            />
+                                            <feDisplacementMap
+                                                in="SourceGraphic"
+                                                in2="noise"
+                                                scale="1.1"
+                                                xChannelSelector="R"
+                                                yChannelSelector="G"
+                                            />
+                                        </filter>
+                                    </defs>
 
-        <g filter="url(#gold-foil-ink)" opacity="0.98">
-            {/* 漸層透明底圓（無生硬邊界，柔和托出金色文字） */}
-            <circle cx="50" cy="50" r="44" fill="url(#faded-transparent-bg)" />
+                                    <g filter="url(#gold-foil-ink)" opacity="0.98">
+                                        {/* 漸層透明底圓（無生硬邊界，柔和托出金色文字） */}
+                                        <circle cx="50" cy="50" r="44" fill="url(#faded-transparent-bg)" />
 
-            {/* 最外圈：郵票齒孔虛線 */}
-            <circle
-                cx="50"
-                cy="50"
-                r="44"
-                fill="none"
-                stroke="url(#champagne-gold-foil)"
-                strokeWidth="2.4"
-                strokeDasharray="1.8 3.2"
-                strokeLinecap="round"
-            />
+                                        {/* 最外圈：郵票齒孔虛線 */}
+                                        <circle
+                                            cx="50"
+                                            cy="50"
+                                            r="44"
+                                            fill="none"
+                                            stroke="url(#champagne-gold-foil)"
+                                            strokeWidth="2.4"
+                                            strokeDasharray="1.8 3.2"
+                                            strokeLinecap="round"
+                                        />
 
-            {/* 第二圈：細實線 */}
-            <circle
-                cx="50"
-                cy="50"
-                r="40.5"
-                fill="none"
-                stroke="url(#champagne-gold-foil)"
-                strokeWidth="1.2"
-            />
+                                        {/* 第二圈：細實線 */}
+                                        <circle
+                                            cx="50"
+                                            cy="50"
+                                            r="40.5"
+                                            fill="none"
+                                            stroke="url(#champagne-gold-foil)"
+                                            strokeWidth="1.2"
+                                        />
 
-            {/* 第三圈：極細內框 */}
-            <circle
-                cx="50"
-                cy="50"
-                r="37.5"
-                fill="none"
-                stroke="url(#champagne-gold-foil)"
-                strokeWidth="0.5"
-                opacity="0.65"
-            />
+                                        {/* 第三圈：極細內框 */}
+                                        <circle
+                                            cx="50"
+                                            cy="50"
+                                            r="37.5"
+                                            fill="none"
+                                            stroke="url(#champagne-gold-foil)"
+                                            strokeWidth="0.5"
+                                            opacity="0.65"
+                                        />
 
-            {/* 經典郵戳波浪線（左右貫穿裝飾） */}
-            <path
-                d="M 4 46 Q 9 43, 14 46 T 24 46 M 4 50 Q 9 47, 14 50 T 24 50 M 4 54 Q 9 51, 14 54 T 24 54"
-                fill="none"
-                stroke="url(#champagne-gold-foil)"
-                strokeWidth="0.9"
-                opacity="0.75"
-            />
-            <path
-                d="M 76 46 Q 81 43, 86 46 T 96 46 M 76 50 Q 81 47, 86 50 T 96 50 M 76 54 Q 81 51, 86 54 T 96 54"
-                fill="none"
-                stroke="url(#champagne-gold-foil)"
-                strokeWidth="0.9"
-                opacity="0.75"
-            />
+                                        {/* 經典郵戳波浪線（左右貫穿裝飾） */}
+                                        <path
+                                            d="M 4 46 Q 9 43, 14 46 T 24 46 M 4 50 Q 9 47, 14 50 T 24 50 M 4 54 Q 9 51, 14 54 T 24 54"
+                                            fill="none"
+                                            stroke="url(#champagne-gold-foil)"
+                                            strokeWidth="0.9"
+                                            opacity="0.75"
+                                        />
+                                        <path
+                                            d="M 76 46 Q 81 43, 86 46 T 96 46 M 76 50 Q 81 47, 86 50 T 96 50 M 76 54 Q 81 51, 86 54 T 96 54"
+                                            fill="none"
+                                            stroke="url(#champagne-gold-foil)"
+                                            strokeWidth="0.9"
+                                            opacity="0.75"
+                                        />
 
-            {/* 頂部微型三尖皇冠圖示 */}
-            <path
-                d="M 44 24.5 L 45.5 20 L 48 22.5 L 50 19 L 52 22.5 L 54.5 20 L 56 24.5 Z"
-                fill="url(#champagne-gold-foil)"
-            />
+                                        {/* 頂部微型三尖皇冠圖示 */}
+                                        <path
+                                            d="M 44 24.5 L 45.5 20 L 48 22.5 L 50 19 L 52 22.5 L 54.5 20 L 56 24.5 Z"
+                                            fill="url(#champagne-gold-foil)"
+                                        />
 
-            {/* 年份 */}
-            <text
-                x="50"
-                y="34"
-                textAnchor="middle"
-                fill="url(#champagne-gold-foil)"
-                fontSize="9.5"
-                fontWeight="700"
-                letterSpacing="2.5"
-                style={{ fontFamily: "'PingFang TC', 'Hiragino Maru Gothic ProN', sans-serif" }}
-            >
-                {currentYear}
-            </text>
+                                        {/* 年份 */}
+                                        <text
+                                            x="50"
+                                            y="34"
+                                            textAnchor="middle"
+                                            fill="url(#champagne-gold-foil)"
+                                            fontSize="9.5"
+                                            fontWeight="700"
+                                            letterSpacing="2.5"
+                                            style={{ fontFamily: "'PingFang TC', 'Hiragino Maru Gothic ProN', sans-serif" }}
+                                        >
+                                            {currentYear}
+                                        </text>
 
-            {/* 中央主標：TOP 1 */}
-            <text
-                x="50"
-                y="54.5"
-                textAnchor="middle"
-                fill="url(#champagne-gold-foil)"
-                fontSize="15.5"
-                fontWeight="900"
-                letterSpacing="1"
-                style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
-            >
-                TOP 1
-            </text>
+                                        {/* 中央主標：TOP 1 */}
+                                        <text
+                                            x="50"
+                                            y="54.5"
+                                            textAnchor="middle"
+                                            fill="url(#champagne-gold-foil)"
+                                            fontSize="15.5"
+                                            fontWeight="900"
+                                            letterSpacing="1"
+                                            style={{ fontFamily: "'Georgia', 'Times New Roman', serif" }}
+                                        >
+                                            TOP 1
+                                        </text>
 
-            {/* 上下分隔細線 */}
-            <line x1="30" y1="38" x2="70" y2="38" stroke="url(#champagne-gold-foil)" strokeWidth="0.6" opacity="0.7" />
-            <line x1="30" y1="60.5" x2="70" y2="60.5" stroke="url(#champagne-gold-foil)" strokeWidth="0.6" opacity="0.7" />
+                                        {/* 上下分隔細線 */}
+                                        <line x1="30" y1="38" x2="70" y2="38" stroke="url(#champagne-gold-foil)" strokeWidth="0.6" opacity="0.7" />
+                                        <line x1="30" y1="60.5" x2="70" y2="60.5" stroke="url(#champagne-gold-foil)" strokeWidth="0.6" opacity="0.7" />
 
-            {/* 底部副標：★ LIVE ★ */}
-            <text
-                x="50"
-                y="72"
-                textAnchor="middle"
-                fill="url(#champagne-gold-foil)"
-                fontSize="7.8"
-                fontWeight="700"
-                letterSpacing="2"
-                style={{ fontFamily: "'PingFang TC', 'Hiragino Maru Gothic ProN', sans-serif" }}
-            >
-                ★ LIVE ★
-            </text>
-        </g>
-    </svg>
-</div>
+                                        {/* 底部副標：★ LIVE ★ */}
+                                        <text
+                                            x="50"
+                                            y="72"
+                                            textAnchor="middle"
+                                            fill="url(#champagne-gold-foil)"
+                                            fontSize="7.8"
+                                            fontWeight="700"
+                                            letterSpacing="2"
+                                            style={{ fontFamily: "'PingFang TC', 'Hiragino Maru Gothic ProN', sans-serif" }}
+                                        >
+                                            ★ LIVE ★
+                                        </text>
+                                    </g>
+                                </svg>
+                            </div>
                         </div>
+
                         {/* 卡片下半部文字資訊 */}
                         <div className="mt-3.5 flex items-center justify-between px-1">
                             <div className="min-w-0 flex-1 pr-2 pl-3.5">
@@ -6001,7 +6041,7 @@ function StatsSection({ stats, events }) {
                                     <span>Most Played Artist</span>
                                 </div>
                                 <h2 className="text-base font-black text-[#EFF0EA] truncate mt-0.5">
-                                    {activeArtistObj ? `♛ ${activeArtistObj.artist}` : "尚未產生"}
+                                    {activeArtistObj ? ` ${activeArtistObj.artist}` : "尚未產生"}
                                 </h2>
                             </div>
                         </div>

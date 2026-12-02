@@ -3592,18 +3592,28 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
                                                         <div className="flex items-center gap-1.5 shrink-0">
                                                             <span className="whitespace-nowrap">{evt.date}</span> 
                                                         </div>
-                                                        <span 
-                                                        className={`inline-flex items-center justify-center px-2 py-0.5 text-[9px] font-black tracking-[0.18em] leading-none select-none rounded-[2px] border-[1.5px] border-double whitespace-nowrap shrink-0 ml-1.5 transition-transform ${evt.status === 'cancelled'? 'text-[#D47A7A] border-[#D47A7A]/75 bg-[#963C3C]/15 -rotate-[2.5deg] line-through decoration-[#D47A7A]/80 decoration-1 shadow-[inset_0_0_4px_rgba(150,60,60,0.2)]': 'text-[#C5AB89] border-[#C5AB89]/75 bg-[#C5AB89]/10 rotate-[2.5deg] shadow-[inset_0_0_4px_rgba(197,171,137,0.15)]'
-                                                        }`}
-                                                        style={{
-                                                        fontFamily: "'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', serif",
-                                                        textShadow: evt.status === 'cancelled'
-                                                        ? '0 0 1px rgba(212, 122, 122, 0.35)'
-                                                        : '0 0 1px rgba(197, 171, 137, 0.35)'
-                                                        }}
-                                                        >
-                                                        {evt.status === 'cancelled' ? '參戰取消' : '參戰'}
-                                                        </span>
+                                                        {evt.status === 'cancelled' ? (
+    <span className="relative inline-flex items-center justify-center px-2 py-0.5 select-none shrink-0 ml-1.5 -rotate-[2.5deg]">
+        <span
+            className="text-[9px] font-black tracking-[0.14em] leading-none text-[#D47A7A]/75 border border-[#D47A7A]/65 outline outline-1 outline-[#D47A7A]/35 outline-offset-[1.5px] rounded-[1px] px-1.5 py-0.5 bg-[#963C3C]/10"
+            style={{ fontFamily: "'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', serif" }}
+        >
+            參戰取消
+        </span>
+        <span
+            className="pointer-events-none absolute inset-x-[-2px] top-1/2 -translate-y-1/2 rotate-[6deg] bg-[#202923]/95 border-y border-[#E07A7A] text-[#E07A7A] text-[7px] font-mono font-black tracking-[0.18em] leading-none py-[1px] text-center shadow-[0_1px_2px_rgba(0,0,0,0.65)]"
+        >
+            CANCELLED
+        </span>
+    </span>
+) : (
+    <span
+        className="inline-flex items-center justify-center px-2 py-0.5 text-[9px] font-black tracking-[0.18em] leading-none select-none shrink-0 ml-1.5 rotate-[2.5deg] text-[#C5AB89] border border-[#C5AB89]/80 outline outline-1 outline-[#C5AB89]/40 outline-offset-[1.5px] rounded-[1px] bg-[#C5AB89]/10"
+        style={{ fontFamily: "'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', serif" }}
+    >
+        參戰
+    </span>
+)}
                                                     </div>
 
                                                 <h3 className="font-extrabold text-xs text-[#EFF0EA] leading-snug whitespace-pre-line break-words">{evt.title}</h3>

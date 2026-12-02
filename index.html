@@ -3552,6 +3552,8 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
                             
                             const categoryIndex = sameCategoryEvents.findIndex(e => e.id === evt.id) + 1;
                             const isCancelled = evt.status === 'cancelled';
+                            const filterId = `stamp-distress-${evt.id}-${isCancelled ? 'cancel' : 'active'}`;
+                            const mainColor = isCancelled ? '#C96A5B' : '#C5AB89';
 
                             return (
                                 <div key={evt.id} onClick={() => setDetailEvent(evt)} className="my-2 m-2 relative drop-shadow-[0_0_5px_rgba(197,171,137,0.40)] cursor-pointer hover:scale-[1.01] transition-all">
@@ -3594,33 +3596,19 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
                                                             <span className="whitespace-nowrap">{evt.date}</span> 
                                                         </div>
 
-                                                        {/* 狀態印章：參戰 / 廢章 */}
-                                                        <span
-                                                            className={`relative inline-flex items-center justify-center px-2 py-0.5 text-[9px] font-black tracking-[0.18em] leading-none select-none shrink-0 ml-1.5 rounded-[2px] border ${
-                                                                isCancelled
-                                                                    ? 'text-[#D47A7A] border-[#D47A7A]/75 bg-[#963C3C]/10 -rotate-[2.5deg]'
-                                                                    : 'text-[#C5AB89] border-[#C5AB89]/80 bg-[#C5AB89]/10 rotate-[2.5deg]'
-                                                            }`}
-                                                            style={{ fontFamily: "'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', serif" }}
-                                                        >
-                                                            {/* 內框線，取代容易在斜角產生波浪的 border-double / outline */}
-                                                            <span
-                                                                aria-hidden="true"
-                                                                className={`pointer-events-none absolute inset-[1.5px] rounded-[1px] border ${
-                                                                    isCancelled ? 'border-[#D47A7A]/35' : 'border-[#C5AB89]/35'
-                                                                }`}
-                                                            />
-                                                            {/* 廢章對角作廢線 */}
-                                                            {isCancelled && (
-                                                                <span
-                                                                    aria-hidden="true"
-                                                                    className="pointer-events-none absolute inset-x-[-2px] top-1/2 h-[1px] bg-[#D47A7A]/70 -rotate-[18deg]"
-                                                                />
-                                                            )}
-                                                            <span className="relative z-10">
-                                                                {isCancelled ? '廢章' : '參戰'}
-                                                            </span>
-                                                        </span>
+<span
+    className={`inline-flex items-center justify-center px-2 py-[2px] text-[9px] font-black leading-none select-none shrink-0 ml-1.5 rounded-[2px] border ${
+        evt.status === 'cancelled'
+            ? 'text-[#D47A7A] border-[#D47A7A]/75 bg-[#963C3C]/15 tracking-[0.06em]'
+            : 'text-[#C5AB89] border-[#C5AB89]/80 bg-[#C5AB89]/10 tracking-[0.16em]'
+    }`}
+    style={{
+        fontFamily: "'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', serif",
+        transform: 'translateZ(0)',
+    }}
+>
+    {evt.status === 'cancelled' ? '參戰取消' : '參戰'}
+</span>
                                                     </div>
 
                                                 <h3 className="font-extrabold text-xs text-[#EFF0EA] leading-snug whitespace-pre-line break-words">{evt.title}</h3>

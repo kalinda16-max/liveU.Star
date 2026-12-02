@@ -4711,13 +4711,6 @@ function MusicCollectionSection({ musicLogs, musicTypeFilter, setMusicTypeFilter
                 }}
             >
                 <div className="relative z-[1] min-h-[190px] sm:min-h-[220px] flex flex-col justify-between p-4 sm:p-5">
-                    {/* 1. 左上 MUSIC ARCHIVE 改為 9px */}
-                    <div className="flex items-start justify-between gap-3">
-                        <div className="text-[9px] tracking-[.1em] font-serif text-[#D7B58A] leading-none">
-                            MUSIC ARCHIVE
-                        </div>
-                    </div>
-
                     {/* 4 & 5. 藝人名 9px、專輯名 10px、版本標籤整體縮小到 9px */}
                     <div className="min-w-0 mt-auto pt-4 pb-0">
     <div className="text-[9px] font-bold tracking-[.08em] text-[#C5AB89] truncate leading-tight">
@@ -4981,22 +4974,37 @@ function MusicCollectionSection({ musicLogs, musicTypeFilter, setMusicTypeFilter
                             </section>
                         )}
                         <div className="pt-1 flex items-center justify-between gap-3 pl-3">
-                            <span className="text-[9px] tracking-[.18em] text-[#C5AB89]/70">PERSONAL COLLECTION</span>
-                            <button 
-                                type="button" 
-                                onClick={(e) => { 
-                                    e.preventDefault(); 
-                                    e.stopPropagation(); 
-                                    const it = detailItem; 
-                                    setDetailItem(null); 
-                                    setDetailPage(0); 
-                                    if (it) onEditMusic(it); 
-                                }} 
-                                className="min-h-[42px] px-5 rounded-xl border border-[#C5AB89]/50 text-[#E8D5B7] text-xs font-semibold active:bg-[#C5AB89]/25 mr-3"
-                            >
-                                編輯典藏
-                            </button>
-                        </div>
+    <span className="text-[9px] tracking-[.18em] text-[#C5AB89]/70">PERSONAL COLLECTION</span>
+    <button
+        type="button"
+        aria-label="編輯典藏"
+        title="編輯典藏"
+        onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const it = detailItem;
+            setDetailItem(null);
+            setDetailPage(0);
+            if (it) onEditMusic(it);
+        }}
+        className="p-1.5 text-[#E8D5B7] hover:text-[#F0D0A7] active:opacity-70 transition-colors mr-3"
+    >
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="w-4 h-4"
+            aria-hidden="true"
+        >
+            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+            <path d="m15 5 4 4" />
+        </svg>
+    </button>
+</div>
                     </div>
                 </div>
 
@@ -5792,11 +5800,11 @@ function StatsSection({ stats, events }) {
             radial-gradient(circle at 85% 12%, rgba(245, 230, 204, 0.14) 0%, rgba(245, 230, 204, 0) 48%),
             linear-gradient(135deg, rgba(34, 62, 53, 0.96) 0%, rgba(19, 38, 32, 0.95) 55%, rgba(11, 23, 19, 0.98) 100%)
         `,
-        border: '1px solid rgba(223, 200, 166, 0.45)',
+        border: '1.5px solid rgba(217, 155, 78, 0.75)',
         boxShadow: `
-            inset 0 0 0 1px rgba(223, 200, 166, 0.22),
-            inset 0 1px 0 0 rgba(255, 247, 232, 0.45),
-            0 4px 14px rgba(0, 0, 0, 0.45)
+            inset 0 0 0 1px rgba(217, 155, 78, 0.15),
+            0 0 8px rgba(217, 155, 78, 0.28),
+            0 6px 18px rgba(0, 0, 0, 0.55)
         `,
         isolation: 'isolate'
     }}

@@ -3587,26 +3587,25 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
                                             </div>
                                             
                                             {/* 中間文字資訊區塊 */}
-<div className="flex-1 flex flex-col justify-between min-w-0 relative">
-    <div className="space-y-1">
-        <div className="flex items-center justify-between text-[10px] font-mono font-bold text-[#A3ADA5]">
-            <div className="flex items-center gap-1.5 shrink-0">
-                <span className="whitespace-nowrap leading-none">{evt.date}</span>
-            </div>
+<div className="flex-1 flex flex-col justify-between min-w-0">
+    <div>
+        {/* 1. 印章改用 float-right 浮在右上角，只有第 1 行文字會繞過它 */}
+        <img
+            src={isCancelled ? 'image/images/cancelled.png' : 'image/images/joined.png'}
+            alt={isCancelled ? '參戰取消' : '參戰'}
+            className="float-right h-9 w-auto object-contain ml-2 -mt-1 -mr-1.5 select-none pointer-events-none"
+        />
+
+        {/* 2. 日期 */}
+        <div className="text-[10px] font-mono font-bold text-[#A3ADA5] mb-1">
+            <span className="whitespace-nowrap leading-none">{evt.date}</span>
         </div>
 
-        {/* 加上 pr-12 預留右側印章寬度，避免長標題文字撞到印章 */}
-        <h3 className="font-extrabold text-xs text-[#EFF0EA] leading-snug whitespace-pre-line break-words pr-7">
+        {/* 3. 標題完全不加 pr-*，第 2、3 行會自動恢復全寬，完整顯示 3 行 */}
+        <h3 className="font-extrabold text-xs text-[#EFF0EA] leading-snug whitespace-pre-line break-words">
             {evt.title}
         </h3>
     </div>
-
-    {/* 改用 absolute 固定在右上角，放大也不會影響文字排版 */}
-    <img
-        src={isCancelled ? 'image/images/cancelled.png' : 'image/images/joined.png'}
-        alt={isCancelled ? '參戰取消' : '參戰'}
-        className="absolute -top-2 -right-1.5 h-9 w-auto object-contain select-none pointer-events-none"
-    />
 
     {/* 底部：場館名稱與星等評分 */}
     <div className="flex items-end justify-between mt-2 pr-1 min-h-[16px]">

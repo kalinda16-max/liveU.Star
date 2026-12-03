@@ -3586,22 +3586,22 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
                                                 )}
                                             </div>
                                             
-                                            {/* 中間文字資訊區塊 */}
-<div className="flex-1 flex flex-col justify-between min-w-0">
-    <div>
-        {/* 1. 印章改用 float-right 浮在右上角，只有第 1 行文字會繞過它 */}
-        <img
-            src={isCancelled ? 'image/images/cancelled.png' : 'image/images/joined.png'}
-            alt={isCancelled ? '參戰取消' : '參戰'}
-            className="float-right h-8 w-auto object-contain ml-2 -mt-2.5 -mr-1.5 select-none pointer-events-none"
-        />
+                                            {/* 中間文字資訊區塊：加上 relative 作為印章定位基準 */}
+<div className="flex-1 flex flex-col justify-between min-w-0 relative">
+    {/* 印章改用 absolute 浮在右上角，標題文字會直接壓過它、不會被擠斷行 */}
+    <img
+        src={isCancelled ? 'image/images/cancelled.png' : 'image/images/joined.png'}
+        alt={isCancelled ? '參戰取消' : '參戰'}
+        className="absolute -top-2.5 -right-1.5 h-9 w-auto object-contain select-none pointer-events-none z-10"
+    />
 
-        {/* 2. 日期 */}
+    <div>
+        {/* 日期 */}
         <div className="text-[9px] font-mono font-bold text-[#A3ADA5] mb-1">
             <span className="whitespace-nowrap leading-none">{evt.date}</span>
         </div>
 
-        {/* 3. 標題完全不加 pr-*，第 2、3 行會自動恢復全寬，完整顯示 3 行 */}
+        {/* 標題維持原本斷行與全寬，壓到標籤也不會被推擠或折行 */}
         <h3 className="font-extrabold text-[10px] text-[#EFF0EA] leading-snug whitespace-pre-line break-normal">
             {evt.title}
         </h3>

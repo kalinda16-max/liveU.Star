@@ -3591,15 +3591,14 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
                                                 <div className="space-y-1">
                                                     <div className="flex items-center justify-between text-[10px] font-mono font-bold text-[#A3ADA5]">
                                                         <div className="flex items-center gap-1.5 shrink-0">
-                                                            <span className="whitespace-nowrap">{evt.date}</span> 
+                                                            <span className="whitespace-nowrap leading-none">{evt.date}</span> 
                                                         </div>
 
                                                         {/* 參戰 / 參戰取消 PNG 印章 */}
                                                         <img
                                                             src={isCancelled ? 'image/images/cancelled.png' : 'image/images/joined.png'}
                                                             alt={isCancelled ? '參戰取消' : '參戰'}
-                                                            className="h-5 w-auto object-contain shrink-0 ml-1.5 select-none pointer-events-none"
-                                                        />
+                                                            className="h-7 w-auto object-contain shrink-0 ml-1.5 -translate-y-[2px] select-none pointer-events-none"/>
                                                     </div>
 
                                                 <h3 className="font-extrabold text-xs text-[#EFF0EA] leading-snug whitespace-pre-line break-words">{evt.title}</h3>

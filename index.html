@@ -3592,7 +3592,7 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
     <img
         src={isCancelled ? 'image/images/cancelled.png' : 'image/images/joined.png'}
         alt={isCancelled ? '參戰取消' : '參戰'}
-        className="absolute -top-2.5 -right-1.5 h-9 w-auto object-contain select-none pointer-events-none z-10"
+        className="absolute -top-2.5 -right-2.5 h-9 w-auto object-contain select-none pointer-events-none z-0"
     />
 
     <div>
@@ -3602,7 +3602,7 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
         </div>
 
         {/* 標題維持原本斷行與全寬，壓到標籤也不會被推擠或折行 */}
-        <h3 className="font-extrabold text-[10px] text-[#EFF0EA] leading-snug whitespace-pre-line break-normal">
+        <h3 className="font-extrabold text-[10px] text-[#EFF0EA] relative z-10 leading-snug whitespace-pre-line break-normal">
             {evt.title}
         </h3>
     </div>

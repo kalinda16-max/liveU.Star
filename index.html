@@ -841,6 +841,63 @@
                 'Malaysia': '馬來西亞', 'MY': '馬來西亞'
             };
 
+
+            // 統一統計篩選：只有「已參與」及沒有狀態的舊資料會計入；
+            // 已取消、願望清單及其他非參與狀態一律不納入實際統計。
+            function isAttendedEvent(event) {
+                const status = String(event?.status ?? '').trim().toLowerCase();
+                return status === '' || status === 'attended';
+            }
+
+            // 藝人名稱統一：忽略前後空白、連續空白及英文大小寫差異。
+            function normalizeArtistStatisticsName(name) {
+                return String(name ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
+            }
+
+            function getArtistStatisticsLabel(name) {
+                return String(name ?? '').normalize('NFKC').trim().replace(/\s+/g, ' ');
+            }
+
+            // 場館統計沿用場館資料庫的名稱規則（台/臺、空白、標點及 TICC 別名）。
+            function getVenueStatisticsKey(name) {
+                return normalizeVenueName(name);
+            }
+
+            function getVenueStatisticsLabel(name) {
+                const raw = String(name ?? '').trim();
+                const key = getVenueStatisticsKey(raw);
+                const matchedKey = Object.keys(venueDb).find(dbName => normalizeVenueName(dbName) === key);
+                return matchedKey || raw;
+            }
+
+            // 國家名稱統一，避免「台灣／臺灣／Taiwan／TW」被拆成多個國家。
+            function normalizeCountryStatisticsName(name, code = '') {
+                const raw = String(name ?? '').trim().replace(/臺/g, '台');
+                const codeValue = String(code ?? '').trim().toUpperCase();
+                const mapped = COUNTRY_NAME_MAPPING[raw] || COUNTRY_NAME_MAPPING[codeValue] || raw;
+                return mapped || '台灣';
+            }
+
+            // 金額可接受一般數字、千分位及 NT$ 格式；空白／不明視為 0。
+            function parseStatisticsAmount(value) {
+                if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, value);
+                const raw = String(value ?? '').trim();
+                if (!raw || raw === '-' || raw.includes('不可考') || raw.includes('不明')) return 0;
+                const cleaned = raw.replace(/NT\s*\$?/gi, '').replace(/[$,\s]/g, '').replace(/[^0-9.\-]/g, '');
+                const amount = Number(cleaned);
+                return Number.isFinite(amount) ? Math.max(0, amount) : 0;
+            }
+
+            function getValidEventYear(dateValue) {
+                const match = String(dateValue ?? '').trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+                if (!match) return null;
+                const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+                const check = new Date(Date.UTC(year, month - 1, day));
+                return check.getUTCFullYear() === year && check.getUTCMonth() === month - 1 && check.getUTCDate() === day
+                    ? year
+                    : null;
+            }
+
             const COUNTRY_CODE_BY_NAME = {
                 '台灣': 'TW', 'Taiwan': 'TW', 'TW': 'TW',
                 '日本': 'JP', 'Japan': 'JP', 'JP': 'JP',
@@ -1899,17 +1956,22 @@ function BackupModal({ events, schedules, merchandiseLogs, musicLogs, userProfil
                 }, [events, selectedCategory, searchQuery]);
 
                 const stats = useMemo(() => {
-                    const activeEvents = events.filter(e => e.status !== 'cancelled');
-                    const attended = activeEvents.filter(e => e.status === 'attended' || !e.status);
+                    const attendedEvents = events.filter(isAttendedEvent);
                     const currentYear = new Date().getFullYear();
 
                     const yearlyMap = {};
                     let currentYearCost = 0;
                     let currentYearCount = 0;
+                    let totalCost = 0;
 
-                    activeEvents.forEach(e => {
-                        const year = e.date ? parseInt(e.date.split('-')[0], 10) || currentYear : currentYear;
-                        const cost = Number(e.cost) || 0;
+                    attendedEvents.forEach(e => {
+                        const cost = parseStatisticsAmount(e.cost);
+                        totalCost += cost;
+
+                        // 無日期或日期格式錯誤的紀錄仍計入總累計，但不猜測年份。
+                        const year = getValidEventYear(e.date);
+                        if (year === null) return;
+
                         if (!yearlyMap[year]) {
                             yearlyMap[year] = { year, count: 0, cost: 0 };
                         }
@@ -1923,29 +1985,39 @@ function BackupModal({ events, schedules, merchandiseLogs, musicLogs, userProfil
                     });
 
                     const yearlyList = Object.values(yearlyMap).sort((a, b) => b.year - a.year);
-                    const totalCost = activeEvents.reduce((sum, e) => sum + (Number(e.cost) || 0), 0);
                     const categoryCounts = {
-                        concert: activeEvents.filter(e => e.type === 'concert').length,
-                        exhibition: activeEvents.filter(e => e.type === 'exhibition').length,
-                        movie: activeEvents.filter(e => e.type === 'movie').length,
-                        book: activeEvents.filter(e => e.type === 'book').length,
-                        drama: activeEvents.filter(e => e.type === 'drama').length,
+                        concert: attendedEvents.filter(e => e.type === 'concert').length,
+                        exhibition: attendedEvents.filter(e => e.type === 'exhibition').length,
+                        movie: attendedEvents.filter(e => e.type === 'movie').length,
+                        book: attendedEvents.filter(e => e.type === 'book').length,
+                        drama: attendedEvents.filter(e => e.type === 'drama').length,
                     };
-                    const uniqueArtistsCount = new Set(activeEvents.filter(e => e.type === 'concert').map(e => e.artist).filter(Boolean)).size;
+
+                    const artistKeys = new Set(
+                        attendedEvents.filter(e => e.type === 'concert')
+                            .map(e => normalizeArtistStatisticsName(e.artist)).filter(Boolean)
+                    );
+                    const venueKeys = new Set(
+                        attendedEvents.map(e => getVenueStatisticsKey(e.venue)).filter(Boolean)
+                    );
+                    const countryKeys = new Set(
+                        attendedEvents.map(e => normalizeCountryStatisticsName(e.countryName, e.countryCode))
+                    );
+
                     return {
-                        totalEvents: activeEvents.length,
-                        attendedCount: attended.length,
+                        totalEvents: attendedEvents.length,
+                        attendedCount: attendedEvents.length,
                         totalCost,
                         currentYear,
                         currentYearCount,
                         currentYearCost,
                         yearlyList,
-                        uniqueVenuesCount: new Set(attended.map(e => e.venue).filter(Boolean)).size,
-                        uniqueCountriesCount: new Set(attended.map(e => e.countryName || '台灣').filter(Boolean)).size,
-                        uniqueArtistsCount,
+                        uniqueVenuesCount: venueKeys.size,
+                        uniqueCountriesCount: countryKeys.size,
+                        uniqueArtistsCount: artistKeys.size,
                         categoryCounts
                     };
-                }, [events]);
+                }, [events, venueVersion]);
 
                 const handleSaveEvent = (data) => {
                     if (data.id) {
@@ -3024,11 +3096,11 @@ function LeafletMapSection({ events, stats, venueVersion, getGoogleMapsUrl, onDe
                 const countryMap = useMemo(() => {
                     const m = {};
                     events.forEach(e => {
-                        if (e.status === 'wishlist' || e.status === 'cancelled') return;
-                        const c = e.countryName || '台灣';
+                        if (!isAttendedEvent(e)) return;
+                        const c = normalizeCountryStatisticsName(e.countryName, e.countryCode);
                         if (!m[c]) m[c] = { name: c, events: [], venues: new Set() };
                         m[c].events.push(e);
-                        if (e.venue) m[c].venues.add(e.venue);
+                        if (e.venue) m[c].venues.add(getVenueStatisticsLabel(e.venue));
                     });
                     return m;
                 }, [events]);
@@ -3036,13 +3108,10 @@ function LeafletMapSection({ events, stats, venueVersion, getGoogleMapsUrl, onDe
                 const visited = useMemo(() => Object.keys(countryMap), [countryMap]);
                 const venueCounts = useMemo(() => {
                     const counts = {};
-                    const normalizeCountVenue = (name) => (name || '').toLowerCase().replace(/[\s\-_.()（）【】［］:：]/g, '').replace(/臺/g, '台');
                     events.forEach(e => {
-                        if (e.status === 'cancelled' || e.status === 'wishlist') return;
-                        if (e.venue) {
-                            const key = normalizeCountVenue(e.venue);
-                            counts[key] = (counts[key] || 0) + 1;
-                        }
+                        if (!isAttendedEvent(e)) return;
+                        const key = getVenueStatisticsKey(e.venue);
+                        if (key) counts[key] = (counts[key] || 0) + 1;
                     });
                     return counts;
                 }, [events]);
@@ -3162,7 +3231,7 @@ function LeafletMapSection({ events, stats, venueVersion, getGoogleMapsUrl, onDe
                     trajectoryLayerRef.current.clearLayers();
 
                     const validEvents = events
-                        .filter(e => e.status !== 'cancelled' && e.status !== 'wishlist')
+                        .filter(isAttendedEvent)
                         .map(e => {
                             const coordinates = getEventVenueCoordinates(e);
                             return coordinates ? { ...e, _lat: coordinates.lat, _lng: coordinates.lng, _venueKey: coordinates.venueKey } : null;
@@ -3220,7 +3289,7 @@ function LeafletMapSection({ events, stats, venueVersion, getGoogleMapsUrl, onDe
                     // 以資料庫的正確座標繪製場館標記；同一場館跨不同舊紀錄仍合併計數。
                     const groupedMarkers = new Map();
                     events.forEach((evt) => {
-                        if (evt.status === 'cancelled' || evt.status === 'wishlist') return;
+                        if (!isAttendedEvent(evt)) return;
                         const coordinates = getEventVenueCoordinates(evt);
                         if (!coordinates) return;
                         const venueKey = coordinates.venueKey || `${coordinates.lat.toFixed(6)},${coordinates.lng.toFixed(6)}`;
@@ -3281,7 +3350,7 @@ function LeafletMapSection({ events, stats, venueVersion, getGoogleMapsUrl, onDe
                         {selectedCountry && (() => {
                             // 計算該國家已去過（非取消、非wishlist）的場次總和
                             const countryAttendedCount = selectedCountry.events
-                                ? selectedCountry.events.filter(e => e.status !== 'cancelled' && e.status !== 'wishlist').length
+                                ? selectedCountry.events.filter(isAttendedEvent).length
                                 : 0;
 
                             // 依照該國家已去過場次計算成就等級
@@ -3296,22 +3365,26 @@ function LeafletMapSection({ events, stats, venueVersion, getGoogleMapsUrl, onDe
 
                             // 統計該國家各藝人場次，並找出該藝人的所有活動以取得最新一張照片
                             const localArtistCounts = {};
+                            const localArtistNames = {};
                             const localArtistEvents = {};
                             selectedCountry.events?.forEach(e => {
-                                if (e.status !== 'cancelled' && e.status !== 'wishlist' && e.artist) {
-                                    localArtistCounts[e.artist] = (localArtistCounts[e.artist] || 0) + 1;
-                                    if (!localArtistEvents[e.artist]) localArtistEvents[e.artist] = [];
-                                    localArtistEvents[e.artist].push(e);
-                                }
+                                if (!isAttendedEvent(e) || !e.artist) return;
+                                const artistKey = normalizeArtistStatisticsName(e.artist);
+                                if (!artistKey) return;
+                                localArtistCounts[artistKey] = (localArtistCounts[artistKey] || 0) + 1;
+                                localArtistNames[artistKey] = localArtistNames[artistKey] || getArtistStatisticsLabel(e.artist);
+                                if (!localArtistEvents[artistKey]) localArtistEvents[artistKey] = [];
+                                localArtistEvents[artistKey].push(e);
                             });
 
                             const sortedLocalArtists = Object.entries(localArtistCounts).sort((a, b) => b[1] - a[1]);
-                            const topArtistName = sortedLocalArtists.length > 0 ? sortedLocalArtists[0][0] : null;
-                            
+                            const topArtistKey = sortedLocalArtists.length > 0 ? sortedLocalArtists[0][0] : null;
+                            const topArtistName = topArtistKey ? localArtistNames[topArtistKey] : null;
+
                             let topArtistAvatar = null;
-                            if (topArtistName && localArtistEvents[topArtistName]) {
+                            if (topArtistKey && localArtistEvents[topArtistKey]) {
                                 // 依日期由新到舊排序，取第一筆（最新的一場）的 coverImg
-                                const sortedArtistEvents = [...localArtistEvents[topArtistName]].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+                                const sortedArtistEvents = [...localArtistEvents[topArtistKey]].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
                                 topArtistAvatar = sortedArtistEvents.find(e => e.coverImg)?.coverImg || null;
                             }
 
@@ -4404,7 +4477,7 @@ function MerchandiseFlipCard({ card, items, total, dateText, formatMoney, onTogg
                             { key: 'album', icon: './image/icons/album.png', label: '專輯／音樂' },
                             { key: 'other', icon: './image/icons/Gift.png', label: '其他' }
                         ].map(category => {
-                            const count = items.filter(item => item?.checked === true && getMerchCategoryKey(item?.category) === category.key).length;
+                            const count = items.filter(item => item?.checked !== false && getMerchCategoryKey(item?.category) === category.key).length;
                             return (
                                 <div
                                     key={category.key}
@@ -4579,8 +4652,8 @@ function MusicCollectionSection({ musicLogs, musicTypeFilter, setMusicTypeFilter
     }, [musicLogs, musicTypeFilter, selectedArtist, searchQuery]);
 
     const totalValue = useMemo(() => {
-        return filteredMusic.reduce((sum, m) => sum + (Number(m.price) || 0), 0);
-    }, [filteredMusic]);
+        return musicLogs.reduce((sum, m) => sum + parseStatisticsAmount(m.price), 0);
+    }, [musicLogs]);
 
     // 典藏編號依發行日期由舊到新固定編排；顯示順序則由最新到最舊。
     // 編號以完整典藏資料計算，不受目前篩選條件影響。
@@ -5557,24 +5630,22 @@ function StatsSection({ stats, events }) {
 
     // 1. 全體藝人次數排名 (Top Artists - 歷史總計)
     const artistRankings = useMemo(() => {
-        const counts = {};
-        const avatarMap = {};
+        const artistMap = new Map();
         events.forEach(e => {
-            if (e.status === 'cancelled' || e.type !== 'concert') return;
-            if (e.artist) {
-                counts[e.artist] = (counts[e.artist] || 0) + 1;
-                if (e.coverImg && !avatarMap[e.artist]) {
-                    avatarMap[e.artist] = e.coverImg;
-                }
-            }
+            if (!isAttendedEvent(e) || e.type !== 'concert') return;
+            const label = getArtistStatisticsLabel(e.artist);
+            const key = normalizeArtistStatisticsName(label);
+            if (!key) return;
+
+            if (!artistMap.has(key)) artistMap.set(key, { artist: label, count: 0, avatar: null });
+            const item = artistMap.get(key);
+            item.count += 1;
+            if (!item.avatar && e.coverImg) item.avatar = e.coverImg;
         });
-        return Object.entries(counts)
-            .map(([artist, count]) => ({
-                artist,
-                count,
-                avatar: avatarMap[artist] || null
-            }))
-            .sort((a, b) => b.count - a.count);
+
+        return Array.from(artistMap.values()).sort((a, b) =>
+            b.count - a.count || a.artist.localeCompare(b.artist, 'zh-Hant')
+        );
     }, [events]);
 
     // 2. 當年度藝人多維度智慧引擎（限定演唱會、排除遠征、支援「看1場但藝人開多場」）
@@ -5593,15 +5664,17 @@ function StatsSection({ stats, events }) {
         const includesAny = (text, list) => list.some(kw => text.includes(kw));
 
         events.forEach(e => {
-            if (e.status === 'cancelled' || e.type !== 'concert') return;
+            if (!isAttendedEvent(e) || e.type !== 'concert') return;
 
-            const eventYear = e.date ? String(e.date).slice(0, 4) : '';
+            const validYear = getValidEventYear(e.date);
+            const eventYear = validYear === null ? '' : String(validYear);
             if (eventYear === currentYear && e.artist) {
-                const artist = e.artist.trim();
-                if (!artist) return;
+                const artist = getArtistStatisticsLabel(e.artist);
+                const artistKey = normalizeArtistStatisticsName(artist);
+                if (!artistKey) return;
 
-                if (!artistDataMap[artist]) {
-                    artistDataMap[artist] = {
+                if (!artistDataMap[artistKey]) {
+                    artistDataMap[artistKey] = {
                         artist,
                         count: 0,
                         uniqueDates: new Set(),
@@ -5614,7 +5687,7 @@ function StatsSection({ stats, events }) {
                     };
                 }
 
-                const item = artistDataMap[artist];
+                const item = artistDataMap[artistKey];
                 item.count += 1;
                 if (e.date) item.uniqueDates.add(e.date);
                 if (!item.avatar && e.coverImg) item.avatar = e.coverImg;
@@ -5674,17 +5747,23 @@ function StatsSection({ stats, events }) {
 
     // 3. 場館次數排名 (Top Venues)
     const venueRankings = useMemo(() => {
-        const counts = {};
+        const venueMap = new Map();
         events.forEach(e => {
-            if (e.status === 'cancelled') return;
-            if (e.venue) {
-                counts[e.venue] = (counts[e.venue] || 0) + 1;
+            if (!isAttendedEvent(e)) return;
+            const rawName = String(e.venue ?? '').trim();
+            const key = getVenueStatisticsKey(rawName);
+            if (!key) return;
+
+            if (!venueMap.has(key)) {
+                venueMap.set(key, { venue: getVenueStatisticsLabel(rawName), count: 0 });
             }
+            venueMap.get(key).count += 1;
         });
-        return Object.entries(counts)
-            .map(([venue, count]) => ({ venue, count }))
-            .sort((a, b) => b.count - a.count);
-    }, [events]);
+
+        return Array.from(venueMap.values()).sort((a, b) =>
+            b.count - a.count || a.venue.localeCompare(b.venue, 'zh-Hant')
+        );
+    }, [events, stats]);
 
     const maxVenueCount = useMemo(() => {
         if (venueRankings.length === 0) return 1;

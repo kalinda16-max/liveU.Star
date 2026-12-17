@@ -5414,19 +5414,54 @@ function AddMusicModal({ initialData, onSave, onDelete, onClose }) {
                                     <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl bg-white/10 text-xs">取消</button>
                                 </div>
                             </form>
-                            {cropSource && <ImageCropModal imageSrc={cropSource} freeAspect={true} onCancel={() => { setCropSource(null); setPendingImages([]); }} onComplete={(croppedUrl) => {
-                                setCoverImages(prev => { const next = [...prev, croppedUrl].slice(0, 20); setCoverImg(next[0] || ''); return next; });
-                                if (pendingImages.length > 0 && coverImages.length + 1 < 20) {
-                                    const [nextFile, ...rest] = pendingImages;
-                                    setPendingImages(rest);
-                                    const nextReader = new FileReader();
-                                    nextReader.onload = () => { if (typeof nextReader.result === 'string') setCropSource(nextReader.result); };
-                                    nextReader.readAsDataURL(nextFile);
-                                } else {
+                            {cropSource && <ImageCropperModal
+                                imageSrc={cropSource}
+                                initialAspectRatio={NaN}
+                                onCancel={() => {
                                     setCropSource(null);
                                     setPendingImages([]);
-                                }
-                            }} />}
+                                }}
+                                onConfirm={(croppedUrl) => {
+                                    // 使用既有的 ImageCropperModal（本檔案並沒有 ImageCropModal）。
+                                    // 將每張裁切完成的圖片依序加入，並同步第一張主封面。
+                                    setCoverImages(prev => {
+                                        const next = [...prev, croppedUrl].slice(0, 20);
+                                        setCoverImg(next[0] || '');
+                                        return next;
+                                    });
+
+                                    const [nextFile, ...rest] = pendingImages;
+                                    if (nextFile) {
+                                        setPendingImages(rest);
+                                        const nextReader = new FileReader();
+                                        nextReader.onload = () => {
+                                            if (typeof nextReader.result === 'string' && nextReader.result.startsWith('data:image/')) {
+                                                setCropSource(nextReader.result);
+                                            } else {
+                                                setImageError('讀取下一張圖片失敗，請重新選取。');
+                                                setCropSource(null);
+                                                setPendingImages([]);
+                                            }
+                                        };
+                                        nextReader.onerror = () => {
+                                            setImageError('讀取下一張圖片時發生錯誤，請重新選取。');
+                                            setCropSource(null);
+                                            setPendingImages([]);
+                                        };
+                                        try {
+                                            nextReader.readAsDataURL(nextFile);
+                                        } catch (readError) {
+                                            console.error('讀取下一張音樂封面失敗：', readError);
+                                            setImageError('無法讀取下一張圖片，請重新選取。');
+                                            setCropSource(null);
+                                            setPendingImages([]);
+                                        }
+                                    } else {
+                                        setCropSource(null);
+                                        setPendingImages([]);
+                                    }
+                                }}
+                            />}
                         </div>
                     </div>
                 ), document.body);

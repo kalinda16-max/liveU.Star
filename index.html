@@ -5278,36 +5278,50 @@ function AddMusicModal({ initialData, onSave, onDelete, onClose }) {
                 const fetchITunesTracks = async () => {
                     const artistTerm = artist.trim();
                     const albumTerm = album.trim();
+                    const appleUrl = String(itunesUrl || '').trim();
                     if (!artistTerm || !albumTerm) { setItunesMessage('請先輸入藝人與專輯名稱。'); return; }
                     const norm = value => String(value || '').toLocaleLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-                    setItunesLoading(true); setItunesMessage('正在搜尋專輯曲目…');
+                    // 若使用者貼上 Apple Music 專輯網址，直接用網址中的專輯 ID 查詢，
+                    // 不再依賴藝人／專輯文字搜尋，避免舊專輯、別名或地區索引造成漏查。
+                    const albumIdMatch = appleUrl.match(/\/album\/[^/?#]+\/(\d+)(?:[/?#]|$)/i);
+                    const albumId = albumIdMatch ? albumIdMatch[1] : '';
+                    setItunesLoading(true);
+                    setItunesMessage(albumId ? '正在依 Apple Music 專輯連結讀取曲目…' : '正在搜尋專輯曲目…');
                     try {
-                        const searchResponse = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(`${artistTerm} ${albumTerm}`)}&entity=album&attribute=albumTerm&limit=50`);
-                        if (!searchResponse.ok) throw new Error('iTunes Search API 暫時無法連線');
-                        const searchData = await searchResponse.json();
-                        const wantedAlbum = norm(albumTerm), wantedArtist = norm(artistTerm);
-                        const albums = (searchData.results || []).filter(x => {
-                            const resultAlbum = norm(x.collectionName), resultArtist = norm(x.artistName);
-                            return resultAlbum && (resultAlbum === wantedAlbum || resultAlbum.includes(wantedAlbum) || wantedAlbum.includes(resultAlbum)) && resultArtist && (resultArtist === wantedArtist || resultArtist.includes(wantedArtist) || wantedArtist.includes(resultArtist));
-                        }).sort((a,b) => ((norm(b.collectionName) === wantedAlbum ? 2 : 0) + (norm(b.artistName) === wantedArtist ? 1 : 0)) - ((norm(a.collectionName) === wantedAlbum ? 2 : 0) + (norm(a.artistName) === wantedArtist ? 1 : 0)));
-                        let albumMatch = albums[0] || null, songs = [];
-                        if (albumMatch?.collectionId) {
-                            const lookupResponse = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(albumMatch.collectionId)}&entity=song`);
-                            if (!lookupResponse.ok) throw new Error('無法取得專輯曲目');
+                        let albumMatch = null;
+                        let songs = [];
+                        if (albumId) {
+                            const lookupResponse = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(albumId)}&entity=song&country=tw`);
+                            if (!lookupResponse.ok) throw new Error('iTunes 專輯查詢暫時無法連線');
                             const lookupData = await lookupResponse.json();
-                            songs = (lookupData.results || []).filter(x => x.wrapperType === 'track' || x.kind === 'song');
+                            const lookupResults = lookupData.results || [];
+                            albumMatch = lookupResults.find(x => x.wrapperType === 'collection' || x.collectionId) || null;
+                            songs = lookupResults.filter(x => x.wrapperType === 'track' || x.kind === 'song');
                         } else {
-                            const songResponse = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(`${artistTerm} ${albumTerm}`)}&entity=song&limit=200`);
-                            if (!songResponse.ok) throw new Error('iTunes Search API 暫時無法連線');
-                            const songData = await songResponse.json();
-                            songs = (songData.results || []).filter(x => {
+                            const query = encodeURIComponent(`${artistTerm} ${albumTerm}`);
+                            const searchResponse = await fetch(`https://itunes.apple.com/search?term=${query}&entity=album&attribute=albumTerm&limit=50&country=tw`);
+                            if (!searchResponse.ok) throw new Error('iTunes Search API 暫時無法連線');
+                            const searchData = await searchResponse.json();
+                            const wantedAlbum = norm(albumTerm), wantedArtist = norm(artistTerm);
+                            const albums = (searchData.results || []).filter(x => {
                                 const resultAlbum = norm(x.collectionName), resultArtist = norm(x.artistName);
-                                return resultAlbum && (resultAlbum === wantedAlbum || resultAlbum.includes(wantedAlbum) || wantedAlbum.includes(resultAlbum)) && resultArtist && (resultArtist === wantedArtist || resultArtist.includes(wantedArtist) || wantedArtist.includes(resultArtist));
-                            });
-                            albumMatch = songs.find(x => x.collectionViewUrl) || null;
+                                const albumMatches = resultAlbum && (resultAlbum === wantedAlbum || resultAlbum.includes(wantedAlbum) || wantedAlbum.includes(resultAlbum));
+                                const artistMatches = resultArtist && (resultArtist === wantedArtist || resultArtist.includes(wantedArtist) || wantedArtist.includes(resultArtist));
+                                return albumMatches && artistMatches;
+                            }).sort((a,b) => ((norm(b.collectionName) === wantedAlbum ? 2 : 0) + (norm(b.artistName) === wantedArtist ? 1 : 0)) - ((norm(a.collectionName) === wantedAlbum ? 2 : 0) + (norm(a.artistName) === wantedArtist ? 1 : 0)));
+                            albumMatch = albums[0] || null;
+                            if (albumMatch?.collectionId) {
+                                const lookupResponse = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(albumMatch.collectionId)}&entity=song&country=tw`);
+                                if (!lookupResponse.ok) throw new Error('無法取得專輯曲目');
+                                const lookupData = await lookupResponse.json();
+                                songs = (lookupData.results || []).filter(x => x.wrapperType === 'track' || x.kind === 'song');
+                            }
                         }
                         const mapped = songs.map(x => ({ name: x.trackName || '未知曲目', duration: x.trackTimeMillis ? `${String(Math.floor(x.trackTimeMillis / 60000)).padStart(2,'0')}:${String(Math.floor((x.trackTimeMillis % 60000) / 1000)).padStart(2,'0')}` : '', bitRate: '', itunesUrl: x.trackViewUrl || '', previewUrl: x.previewUrl || '' }));
-                        if (!mapped.length) { setItunesMessage('找不到這張專輯的曲目。請確認專輯名稱、藝人名稱或專輯是否收錄於音樂資料庫。'); return; }
+                        if (!mapped.length) {
+                            setItunesMessage(albumId ? '已找到專輯連結，但 Apple 的曲目資料目前沒有回傳歌曲。請稍後重試，或暫時手動新增曲目。' : '找不到這張專輯的曲目。可直接貼上 Apple Music 專輯連結，再按一次搜尋。');
+                            return;
+                        }
                         setTracks(mapped);
                         if (albumMatch?.collectionViewUrl) setItunesUrl(albumMatch.collectionViewUrl);
                         setItunesMessage(`已匯入「${albumMatch?.collectionName || albumTerm}」的 ${mapped.length} 首曲目。`);

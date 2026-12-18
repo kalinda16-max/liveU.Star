@@ -951,19 +951,47 @@
                 return { code: 'OTHER', name: countryInput || '台灣', lat: null, lng: null };
             }
 
-            function parseSpotifyEmbedUrl(urlOrUri) {
-                if (!urlOrUri) return null;
-                let raw = urlOrUri.trim();
+            // 同時支援 Spotify 與 Apple Music 分享連結；保留舊 spotifyUrl 資料相容。
+            function parseMusicEmbedUrl(urlOrUri) {
+                if (!urlOrUri || typeof urlOrUri !== 'string') return null;
+                const raw = urlOrUri.trim();
+                if (!raw) return null;
+
+                // Spotify URI：spotify:track/album/playlist:ID
                 if (raw.startsWith('spotify:')) {
                     const parts = raw.split(':');
-                    if (parts.length >= 3) return `https://open.spotify.com/embed/${parts[1]}/${parts[2]}?utm_source=generator&theme=0`;
+                    if (parts.length >= 3 && ['track', 'album', 'playlist', 'artist', 'episode', 'show'].includes(parts[1])) {
+                        return { provider: 'Spotify', src: `https://open.spotify.com/embed/${parts[1]}/${parts[2]}?utm_source=generator&theme=0`, height: 80 };
+                    }
+                    return null;
                 }
-                if (raw.includes('open.spotify.com')) {
-                    try {
-                        const urlObj = new URL(raw);
-                        const pathSegments = urlObj.pathname.split('/').filter(Boolean);
-                        if (pathSegments.length >= 2) return `https://open.spotify.com/embed/${pathSegments[0]}/${pathSegments[1]}?utm_source=generator&theme=0`;
-                    } catch (e) {}
+
+                try {
+                    const urlObj = new URL(raw);
+                    const host = urlObj.hostname.toLowerCase().replace(/^www\./, '');
+
+                    // Spotify 分享網址
+                    if (host === 'open.spotify.com' || host === 'spotify.link') {
+                        if (host === 'spotify.link') return { provider: 'Spotify', src: raw, height: 80, external: true };
+                        const parts = urlObj.pathname.split('/').filter(Boolean);
+                        const typeIndex = parts[0] === 'intl-xx' || /^intl-[a-z]{2}$/i.test(parts[0]) ? 1 : 0;
+                        if (parts.length > typeIndex + 1) {
+                            return { provider: 'Spotify', src: `https://open.spotify.com/embed/${parts[typeIndex]}/${parts[typeIndex + 1]}?utm_source=generator&theme=0`, height: 80 };
+                        }
+                    }
+
+                    // Apple Music 分享網址（music.apple.com / embed.music.apple.com）。
+                    // 將一般分享網址轉為 Apple 官方嵌入網域，保留國家、專輯/歌曲路徑及 ?i= 曲目參數。
+                    if (host === 'music.apple.com' || host === 'embed.music.apple.com' || host === 'itunes.apple.com') {
+                        if (!/\/(album|song|playlist|music-video)\//i.test(urlObj.pathname)) {
+                            return { provider: 'Apple Music', src: raw, height: 175, external: true };
+                        }
+                        urlObj.hostname = 'embed.music.apple.com';
+                        urlObj.protocol = 'https:';
+                        return { provider: 'Apple Music', src: urlObj.toString(), height: 175 };
+                    }
+                } catch (e) {
+                    // 非完整網址不建立 iframe，避免無效來源。
                 }
                 return null;
             }
@@ -2452,8 +2480,7 @@ const handleSaveMerchandise = (data) => {
                 const [organizer, setOrganizer] = useState(initialData?.organizer || '');
                 const [doorTime, setDoorTime] = useState(initialData?.doorTime || '');
 
-                const [itunesUrl, setItunesUrl] = useState(initialData?.itunesUrl || initialData?.spotifyUrl || '');
-                const [spotifyUrl, setSpotifyUrl] = useState(initialData?.spotifyUrl || initialData?.itunesUrl || '');
+                const [musicUrl, setMusicUrl] = useState(initialData?.musicUrl || initialData?.appleMusicUrl || initialData?.spotifyUrl || '');
                 const [tracks, setTracks] = useState(initialData?.tracks || []);
                 const [itunesLoading, setItunesLoading] = useState(false);
                 const [itunesMessage, setItunesMessage] = useState('');
@@ -2538,7 +2565,8 @@ const handleSaveMerchandise = (data) => {
                         artist: artist || '', organizer: organizer || '',
                         city: city || '台北', countryCode: resolved.code, countryName: resolved.name,
                         lat: finalLat, lng: finalLng, status, rating,
-                        cost: Number(cost) || 0, detailSeat, coverImg, coverPosition, extraImgs, spotifyUrl, notes
+                        cost: Number(cost) || 0, detailSeat, coverImg, coverPosition, extraImgs,
+                        musicUrl, spotifyUrl: musicUrl, appleMusicUrl: musicUrl, notes
                     });
                     onClose();
                 };
@@ -2698,8 +2726,11 @@ return ReactDOM.createPortal((
                             </div>
                         </div>
 
-                        <div className="space-y-1"><label className="text-[11px] font-bold text-[#C5AB89] pl-1.5">Spotify 歌單</label>
-                        <input type="text" value={spotifyUrl} onChange={(e) => setSpotifyUrl(e.target.value)} className="w-full bg-white/5 backdrop-blur-md text-[#EFF0EA] px-3 py-2 rounded-xl text-xs border border-[rgba(197,171,137,0.4)] focus:outline-none focus:border-[#C5AB89]" /></div>
+                        <div className="space-y-1">
+                            <label className="text-[11px] font-bold text-[#C5AB89] pl-1.5">音樂連結（Spotify / Apple Music）</label>
+                            <input type="url" value={musicUrl} onChange={(e) => setMusicUrl(e.target.value)} placeholder="貼上 Spotify 或 Apple Music 分享連結" className="w-full bg-white/5 backdrop-blur-md text-[#EFF0EA] px-3 py-2 rounded-xl text-xs border border-[rgba(197,171,137,0.4)] focus:outline-none focus:border-[#C5AB89]" />
+                            <p className="text-[9px] text-[#A3ADA5] pl-1.5">支援 Spotify 歌曲／專輯／歌單，以及 Apple Music 專輯／歌曲連結。</p>
+                        </div>
 
                         <div className="space-y-1">
                         <label className="text-[11px] font-bold text-[#C5AB89] pl-1.5">備注</label>
@@ -2865,7 +2896,7 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
     if (!event) return null;
 
     const cat = CATEGORIES[event.type] || CATEGORIES.concert;
-    const spotifyEmbed = parseSpotifyEmbedUrl(event.spotifyUrl);
+    const musicEmbed = parseMusicEmbedUrl(event.musicUrl || event.appleMusicUrl || event.spotifyUrl);
 
     const extraImgs = Array.isArray(event.extraImgs)
         ? event.extraImgs
@@ -2998,20 +3029,25 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
                             <p className="text-[9px] text-[#A5B0A5] mt-0.5 break-words">{event.venueAddress || ''}</p>
                         </div>
 
-                        {/* Spotify 音樂預覽 */}
-                        {spotifyEmbed && (
+                        {/* Spotify / Apple Music 音樂預覽 */}
+                        {musicEmbed && (
                             <div className="flex flex-col gap-1">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">MUSIC PREVIEW</span>
-                                <iframe
-                                    src={spotifyEmbed}
-                                    width="100%"
-                                    height="80"
-                                    frameBorder="0"
-                                    allowTransparency="true"
-                                    allow="encrypted-media"
-                                    title="Spotify Music Preview"
-                                    className="rounded-xl opacity-90"
-                                />
+                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">{musicEmbed.provider} MUSIC PREVIEW</span>
+                                {musicEmbed.external ? (
+                                    <a href={musicEmbed.src} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-2 rounded-xl border border-[#C5AB89]/35 bg-white/5 px-3 py-3 text-[11px] text-[#E2C9A1]">
+                                        <span>開啟 {musicEmbed.provider}</span><span aria-hidden="true">↗</span>
+                                    </a>
+                                ) : (
+                                    <iframe
+                                        src={musicEmbed.src}
+                                        width="100%"
+                                        height={musicEmbed.height}
+                                        frameBorder="0"
+                                        allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
+                                        title={`${musicEmbed.provider} Music Preview`}
+                                        className="rounded-xl opacity-90"
+                                    />
+                                )}
                             </div>
                         )}
 

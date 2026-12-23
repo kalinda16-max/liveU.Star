@@ -3672,7 +3672,11 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
                                             WebkitMaskComposite: 'source-in'
                                         }}
                                     >
-                                        <div className="flex w-full bg-gradient-to-r from-[#293830] via-[#202923] to-[#161D15] rounded-2xl overflow-hidden">
+                                        <div
+                                            data-ticket-bg="true"
+                                            className="flex w-full rounded-2xl overflow-hidden transition-colors duration-700"
+                                            style={{ background: 'linear-gradient(110deg, #293830 0%, #202923 52%, #161D15 100%)' }}
+                                          >
                                           {/* 左側：封面圖與主要資訊 */}
                                           <div className="flex-1 p-3.5 pl-5 flex items-stretch gap-2.5 min-w-0 pr-3">
                                             {/* 封面圖片區塊 */}
@@ -3681,7 +3685,57 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
                                                 className="w-20 h-full min-h-[96px] rounded-xl overflow-hidden shrink-0 border border-[#C5AB89] bg-white/5 relative cursor-pointer hover:opacity-95 flex items-center justify-center shadow-[0_0_3px_rgba(197,171,137,0.80)]"
                                             >
                                                 {evt.coverImg ? (
-                                                    <img src={evt.coverImg} alt={evt.title} style={{ objectPosition: evt.coverPosition || '50% 50%' }} className="w-full h-full object-cover" />
+                                                    <img
+                                                        src={evt.coverImg}
+                                                        alt={evt.title}
+                                                        style={{ objectPosition: evt.coverPosition || '50% 50%' }}
+                                                        className="w-full h-full object-cover"
+                                                        onLoad={(e) => {
+                                                            // 從縮圖抽樣主要色彩，並將深色調色漸層套用到整張票根卡片
+                                                            const img = e.currentTarget;
+                                                            const card = img.closest('[data-ticket-bg]');
+                                                            if (!card || !img.naturalWidth || !img.naturalHeight) return;
+                                                            try {
+                                                                const canvas = document.createElement('canvas');
+                                                                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                                                                if (!ctx) return;
+                                                                canvas.width = 24;
+                                                                canvas.height = 24;
+                                                                ctx.drawImage(img, 0, 0, 24, 24);
+                                                                const pixels = ctx.getImageData(0, 0, 24, 24).data;
+                                                                const buckets = new Map();
+                                                                for (let i = 0; i < pixels.length; i += 4) {
+                                                                    const alpha = pixels[i + 3];
+                                                                    if (alpha < 180) continue;
+                                                                    const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+                                                                    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+                                                                    if (max < 28 || min > 242) continue;
+                                                                    const key = [
+                                                                        Math.round(r / 32),
+                                                                        Math.round(g / 32),
+                                                                        Math.round(b / 32)
+                                                                    ].join(',');
+                                                                    const current = buckets.get(key) || { count: 0, r: 0, g: 0, b: 0 };
+                                                                    current.count++;
+                                                                    current.r += r;
+                                                                    current.g += g;
+                                                                    current.b += b;
+                                                                    buckets.set(key, current);
+                                                                }
+                                                                let dominant = null;
+                                                                for (const value of buckets.values()) {
+                                                                    if (!dominant || value.count > dominant.count) dominant = value;
+                                                                }
+                                                                if (!dominant) return;
+                                                                const r = Math.round(dominant.r / dominant.count);
+                                                                const g = Math.round(dominant.g / dominant.count);
+                                                                const b = Math.round(dominant.b / dominant.count);
+                                                                card.style.background = `linear-gradient(110deg, rgba(${r},${g},${b},0.78) 0%, rgba(${Math.round(r * 0.62)},${Math.round(g * 0.62)},${Math.round(b * 0.62)},0.88) 52%, rgba(22,29,21,0.98) 100%)`;
+                                                            } catch (error) {
+                                                                // 跨網域圖片若不允許讀取像素，保留原本預設深色背景
+                                                            }
+                                                        }}
+                                                    />
                                                 ) : (
                                                     <div className="w-full h-full flex items-center justify-center">
                                                         <CategoryIcon cat={cat} sizeClass="w-6 h-6 text-[#CCB9AA]" />

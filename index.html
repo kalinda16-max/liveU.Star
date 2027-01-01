@@ -76,25 +76,6 @@
             overflow-x: hidden !important; overflow-y: hidden !important;
             background-color: #161D15; color: #EFF0EA; touch-action: manipulation;
         }
-        /* 彈出視窗期間，連 iOS 主畫面模式的底部安全區也使用遮罩底色。 */
-        html.ios-modal-active,
-        body.ios-modal-active {
-            background-color: #000000 !important;
-            overscroll-behavior: none !important;
-        }
-        .concert-detail-overlay {
-            width: 100vw !important;
-            height: 100vh !important;
-            height: 100dvh !important;
-            min-height: -webkit-fill-available;
-            bottom: 0 !important;
-            isolation: isolate;
-        }
-        @supports (padding-bottom: env(safe-area-inset-bottom)) {
-            .concert-detail-overlay {
-                padding-bottom: max(5rem, calc(5rem + env(safe-area-inset-bottom))) !important;
-            }
-        }
         /* 統一可見卷軸樣式；.no-scrollbar 仍維持原本的隱藏設定 */
         *::-webkit-scrollbar { width: 5px; height: 5px; }
         *::-webkit-scrollbar-track { background: #232B25; border-radius: 9999px; }
@@ -551,7 +532,7 @@
     position: relative;
     width: 100%;
     max-width: 24rem;
-    max-height: 75vh;
+    max-height: 100%;
     box-sizing: border-box;
 
     display: flex;
@@ -2904,20 +2885,44 @@ function AddScheduleModal({ initialData, onSave, onDelete, onClose }) {
 
 
 function EventDetailModal({ event, onClose, onDelete, onEdit }) {
+    const [detailBounds, setDetailBounds] = useState({ top: 120, bottom: 100 });
+
+    // 以 LiveU 自己的搜尋欄與底部「藝文紀錄」導覽 icon 作為面板上下界，
+    // 不使用 Safari 工具列的位置，也不假設固定的 iPhone 螢幕高度。
     useEffect(() => {
-        // iOS 加入主畫面模式會把 body 底部安全區背景獨立顯示；
-        // 詳細視窗開啟期間同步將 html/body 背景切成遮罩黑色。
-        const html = document.documentElement;
-        const body = document.body;
-        html.classList.add('ios-modal-active');
-        body.classList.add('ios-modal-active');
-        if (window.lucide) {
-            try { window.lucide.createIcons(); } catch (e) {}
-        }
-        return () => {
-            html.classList.remove('ios-modal-active');
-            body.classList.remove('ios-modal-active');
+        if (!event) return;
+        const measureAnchors = () => {
+            const search = document.querySelector('input[placeholder="搜尋名稱、場館、藝人..."]');
+            const archiveNav = Array.from(document.querySelectorAll('.bottom-nav-container button'))
+                .find(button => (button.innerText || '').includes('藝文紀錄'));
+            const searchRect = search?.getBoundingClientRect();
+            const navRect = archiveNav?.getBoundingClientRect();
+            if (searchRect && navRect) {
+                setDetailBounds({
+                    top: Math.max(0, Math.round(searchRect.top)),
+                    bottom: Math.max(0, Math.round(window.innerHeight - navRect.top))
+                });
+            }
         };
+        measureAnchors();
+        const raf = requestAnimationFrame(measureAnchors);
+        window.addEventListener('resize', measureAnchors);
+        window.addEventListener('orientationchange', measureAnchors);
+        window.addEventListener('scroll', measureAnchors, true);
+        return () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener('resize', measureAnchors);
+            window.removeEventListener('orientationchange', measureAnchors);
+            window.removeEventListener('scroll', measureAnchors, true);
+        };
+    }, [event]);
+
+    useEffect(() => {
+        if (window.lucide) {
+            try {
+                window.lucide.createIcons();
+            } catch (e) {}
+        }
     }, [event]);
 
     if (!event) return null;
@@ -2929,16 +2934,18 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         ? event.extraImgs
         : [];
 
-    return ReactDOM.createPortal((
-        /* Portal 脫離 .app-container，避免 iOS fixed 定位被內層容器限制 */
-        <div
-            className="concert-detail-overlay fixed inset-0 bg-black/85 flex items-center justify-center p-4 pt-14 pb-20 z-[2147483000] overflow-hidden"
+    return (
+        /* 點擊最外層黑色半透明背景時觸發 onClose() */
+        <div 
+            className="fixed left-0 right-0 bg-black/85 flex items-center justify-center px-3 py-2 z-[2147483001] overflow-hidden"
+            style={{ top: `${detailBounds.top}px`, bottom: `${detailBounds.bottom}px` }}
             onClick={onClose}
         >
 
             {/* 唯一外框：演出紀錄金色漸層面板（加上 e.stopPropagation() 防止點擊面板內部時意外關閉） */}
             <div 
                 className="concert-detail-box w-full max-w-sm relative"
+                style={{ maxHeight: '100%', height: '100%', minHeight: 0 }}
                 onClick={(e) => e.stopPropagation()}
             >
 
@@ -3142,7 +3149,7 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
                 </div>
             </div>
         </div>
-    ), document.body);
+    );
 }
 
 

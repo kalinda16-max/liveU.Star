@@ -76,6 +76,13 @@
             overflow-x: hidden !important; overflow-y: hidden !important;
             background-color: #161D15; color: #EFF0EA; touch-action: manipulation;
         }
+        /* 演出詳細視窗開啟時，iOS 底部安全區同步使用遮罩底色，避免露出頁面深綠背景。 */
+        html.event-detail-open,
+        body.event-detail-open,
+        body.event-detail-open #root,
+        body.event-detail-open .app-container {
+            background-color: #000 !important;
+        }
         /* 統一可見卷軸樣式；.no-scrollbar 仍維持原本的隱藏設定 */
         *::-webkit-scrollbar { width: 5px; height: 5px; }
         *::-webkit-scrollbar-track { background: #232B25; border-radius: 9999px; }
@@ -2893,6 +2900,20 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         }
     }, [event]);
 
+    // iOS standalone 模式可能將底部安全區畫在 body，而非 fixed overlay。
+    // 面板開啟期間將 html/body 背景切為黑色，關閉時自動還原 class。
+    useEffect(() => {
+        if (!event) return undefined;
+        const html = document.documentElement;
+        const body = document.body;
+        html.classList.add('event-detail-open');
+        body.classList.add('event-detail-open');
+        return () => {
+            html.classList.remove('event-detail-open');
+            body.classList.remove('event-detail-open');
+        };
+    }, [event]);
+
     if (!event) return null;
 
     const cat = CATEGORIES[event.type] || CATEGORIES.concert;
@@ -2903,18 +2924,18 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         : [];
 
     return ReactDOM.createPortal((
-        /* 將詳細面板直接掛載到 body，避免 iOS 主畫面模式下受 app-container / main 的定位與堆疊上下文限制，
-           確保遮罩一路覆蓋到底部安全區域，而不是露出原頁面的深綠背景。 */
+        /* 直接掛載 body，避開 app-container 的定位與堆疊上下文；遮罩延伸到底部安全區。 */
         <div 
             className="fixed inset-0 bg-black/85 flex items-center justify-center p-4 pt-14 pb-20 overflow-hidden"
             style={{
                 position: 'fixed',
-                inset: 0,
-                zIndex: 2147483000,
+                top: 0,
+                left: 0,
+                right: 0,
+                bottom: 'calc(-1 * env(safe-area-inset-bottom, 0px))',
                 minHeight: '100vh',
                 minHeight: '100dvh',
-                paddingTop: 'max(3.5rem, env(safe-area-inset-top, 0px))',
-                paddingBottom: 'max(5rem, env(safe-area-inset-bottom, 0px))',
+                zIndex: 2147483000,
                 backgroundColor: 'rgba(0, 0, 0, 0.85)'
             }}
             onClick={onClose}
@@ -3128,10 +3149,6 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         </div>
     ), document.body);
 }
-
-
-
-
 function LeafletMapSection({ events, stats, venueVersion, getGoogleMapsUrl, onDelete, onEdit }) {
                 const mapRef = useRef(null);
                 const mapInst = useRef(null);

@@ -2902,10 +2902,21 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         ? event.extraImgs
         : [];
 
-    return (
-        /* 點擊最外層黑色半透明背景時觸發 onClose() */
+    return ReactDOM.createPortal((
+        /* 將詳細面板直接掛載到 body，避免 iOS 主畫面模式下受 app-container / main 的定位與堆疊上下文限制，
+           確保遮罩一路覆蓋到底部安全區域，而不是露出原頁面的深綠背景。 */
         <div 
-            className="fixed inset-0 bg-black/85 flex items-center justify-center p-4 pt-14 pb-20 z-[999999] overflow-hidden"
+            className="fixed inset-0 bg-black/85 flex items-center justify-center p-4 pt-14 pb-20 overflow-hidden"
+            style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 2147483000,
+                minHeight: '100vh',
+                minHeight: '100dvh',
+                paddingTop: 'max(3.5rem, env(safe-area-inset-top, 0px))',
+                paddingBottom: 'max(5rem, env(safe-area-inset-bottom, 0px))',
+                backgroundColor: 'rgba(0, 0, 0, 0.85)'
+            }}
             onClick={onClose}
         >
 
@@ -3115,7 +3126,7 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
                 </div>
             </div>
         </div>
-    );
+    ), document.body);
 }
 
 

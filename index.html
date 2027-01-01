@@ -3000,24 +3000,32 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
                         </div>
 
                         {/* 入場時間 / 開演時間 */}
-                        <div className="grid grid-cols-2 gap-x-5">
-                            <div className="flex flex-col gap-0">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">DOOR TIME</span>
-                                <p className="text-[11px] text-[#EFF0EA]">{event.doorTime || '未填寫'}</p>
-                            </div>
-                            <div className="flex flex-col gap-0">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">START TIME</span>
-                                <p className="text-[11px] text-[#EFF0EA]">{event.time || '未填寫'}</p>
-                            </div>
-                        </div>
+<div className="grid grid-cols-2 gap-x-5">
+    <div className="flex flex-col gap-0">
+        <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">DOOR TIME</span>
+        <p className="text-[11px] text-[#EFF0EA]">{event.doorTime || '未填寫'}</p>
+    </div>
+    <div className="flex flex-col gap-0">
+        <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">START TIME</span>
+        <p className="text-[11px] text-[#EFF0EA]">{event.time || '未填寫'}</p>
+    </div>
+</div>
 
-                        {/* 座位資訊 */}
-                        {event.detailSeat && (
-                            <div className="flex flex-col gap-0">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">SEAT INFORMATION</span>
-                                <p className="text-[11px] text-[#EFF0EA] break-words">{event.detailSeat}</p>
-                            </div>
-                        )}
+{/* 座位資訊 + 參戰狀態標籤（對齊上方兩欄結構） */}
+<div className="grid grid-cols-2 gap-x-5 items-center">
+    <div className="min-w-0 flex flex-col gap-0">
+        <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">SEAT INFORMATION</span>
+        <p className="text-[11px] text-[#EFF0EA] break-words">{event.detailSeat || '未填寫'}</p>
+    </div>
+
+    <div className="flex items-center justify-start">
+        <img
+            src={event.status === 'cancelled' ? 'image/images/cancelled.png' : 'image/images/joined.png'}
+            alt={event.status === 'cancelled' ? '參戰取消' : '參戰'}
+            className="h-7 w-auto object-contain shrink-0 select-none pointer-events-none"
+        />
+    </div>
+</div>
 
                         {/* 場館資訊 */}
                         <div className="flex flex-col gap-0">
@@ -3074,7 +3082,6 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
                     </div>
 
                     {/* 3. 底部按鈕：移除關閉按鈕，將編輯與刪除圖示靠右下方對齊 */}
-                    {/* 3. 底部按鈕：將刪除與編輯按鈕位置互換 */}
                     <div className="py-3.5 px-5 flex items-center justify-end gap-2 shrink-0">
                         {/* 刪除圖示按鈕（移到左側） */}
                         <button
@@ -3689,61 +3696,54 @@ function ArchiveSection({ events, allEvents, selectedCategory, setSelectedCatego
                                                 )}
                                             </div>
                                             
-                                            {/* 中間文字資訊區塊：加上 relative 作為印章定位基準 */}
-<div className="flex-1 flex flex-col justify-between min-w-0 relative">
-    {/* 印章改用 absolute 浮在右上角，標題文字會直接壓過它、不會被擠斷行 */}
-    <img
-        src={isCancelled ? 'image/images/cancelled.png' : 'image/images/joined.png'}
-        alt={isCancelled ? '參戰取消' : '參戰'}
-        className="absolute -top-2.5 -right-2 h-7 w-auto object-contain select-none pointer-events-none z-0"
-    />
+                                            {/* 中間文字資訊區塊 */}
+                                            <div className="flex-1 flex flex-col justify-between min-w-0 relative">
+                                                <div>
+                                                    {/* 日期 */}
+                                                    <div className="text-[9px] font-mono font-bold text-[#A3ADA5] mb-1">
+                                                        <span className="whitespace-nowrap leading-none">{evt.date}</span>
+                                                    </div>
 
-    <div>
-        {/* 日期 */}
-        <div className="text-[9px] font-mono font-bold text-[#A3ADA5] mb-1">
-            <span className="whitespace-nowrap leading-none">{evt.date}</span>
-        </div>
+                                                    {/* 標題維持原本斷行與全寬 */}
+                                                    <h3 className="font-extrabold text-[11px] text-[#EFF0EA] relative z-10 leading-snug whitespace-pre-line break-normal">
+                                                        {evt.title}
+                                                    </h3>
+                                                </div>
 
-        {/* 標題維持原本斷行與全寬，壓到標籤也不會被推擠或折行 */}
-        <h3 className="font-extrabold text-[11px] text-[#EFF0EA] relative z-10 leading-snug whitespace-pre-line break-normal">
-            {evt.title}
-        </h3>
-    </div>
+                                                {/* 底部：場館名稱與星等評分 */}
+                                                <div className="flex items-end justify-between mt-2 pr-1 min-h-[16px]">
+                                                    <div className="flex items-center h-3.5 min-w-0">
+                                                        <div
+                                                            className="text-[10px] text-[#A3ADA5] font-bold flex items-center gap-0.5 overflow-hidden origin-left"
+                                                            style={{
+                                                                transform: evt.venue && evt.venue.length > 8 ? `scale(${Math.max(0.7, 1 - (evt.venue.length - 8) * 0.03)})` : 'scale(1)'
+                                                            }}
+                                                            title={evt.venue}
+                                                        >
+                                                            <img src="./image/icons/favourite.png" alt="場館名稱" className="w-3.5 h-3.5 object-contain shrink-0" />
+                                                            <span className="truncate text-left block whitespace-nowrap">
+                                                                {evt.venue}
+                                                            </span>
+                                                        </div>
+                                                    </div>
 
-    {/* 底部：場館名稱與星等評分 */}
-    <div className="flex items-end justify-between mt-2 pr-1 min-h-[16px]">
-        <div className="flex items-center h-3.5 min-w-0">
-            <div
-                className="text-[10px] text-[#A3ADA5] font-bold flex items-center gap-0.5 overflow-hidden origin-left"
-                style={{
-                    transform: evt.venue && evt.venue.length > 8 ? `scale(${Math.max(0.7, 1 - (evt.venue.length - 8) * 0.03)})` : 'scale(1)'
-                }}
-                title={evt.venue}
-            >
-                <img src="./image/icons/favourite.png" alt="場館名稱" className="w-3.5 h-3.5 object-contain shrink-0" />
-                <span className="truncate text-left block whitespace-nowrap">
-                    {evt.venue}
-                </span>
-            </div>
-        </div>
-
-        <div className="flex items-center gap-0.25 h-3.5 shrink-0" title={`評分：${evt.rating || 5} 顆星`}>
-            {[1, 2, 3, 4, 5].map((star) => (
-                <svg
-                    key={star}
-                    className={`w-2.5 h-2.5 ${
-                        star <= (evt.rating || 5)
-                            ? 'text-[#C5AB89] fill-[#C5AB89]'
-                            : 'text-white/20 fill-white/10'
-                    }`}
-                    viewBox="0 0 24 24"
-                >
-                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-                </svg>
-            ))}
-        </div>
-    </div>
-</div>
+                                                    <div className="flex items-center gap-0.25 h-3.5 shrink-0" title={`評分：${evt.rating || 5} 顆星`}>
+                                                        {[1, 2, 3, 4, 5].map((star) => (
+                                                            <svg
+                                                                key={star}
+                                                                className={`w-2.5 h-2.5 ${
+                                                                    star <= (evt.rating || 5)
+                                                                        ? 'text-[#C5AB89] fill-[#C5AB89]'
+                                                                        : 'text-white/20 fill-white/10'
+                                                                }`}
+                                                                viewBox="0 0 24 24"
+                                                            >
+                                                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                                                            </svg>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </div>
                                           </div>
 
                                           {/* 中間虛線分隔與右側票根 */}

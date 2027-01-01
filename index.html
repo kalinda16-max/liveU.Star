@@ -76,12 +76,24 @@
             overflow-x: hidden !important; overflow-y: hidden !important;
             background-color: #161D15; color: #EFF0EA; touch-action: manipulation;
         }
-        /* 演出詳細視窗開啟時，iOS 底部安全區同步使用遮罩底色，避免露出頁面深綠背景。 */
-        html.event-detail-open,
-        body.event-detail-open,
-        body.event-detail-open #root,
-        body.event-detail-open .app-container {
-            background-color: #000 !important;
+        /* 彈出視窗期間，連 iOS 主畫面模式的底部安全區也使用遮罩底色。 */
+        html.ios-modal-active,
+        body.ios-modal-active {
+            background-color: #000000 !important;
+            overscroll-behavior: none !important;
+        }
+        .concert-detail-overlay {
+            width: 100vw !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            min-height: -webkit-fill-available;
+            bottom: 0 !important;
+            isolation: isolate;
+        }
+        @supports (padding-bottom: env(safe-area-inset-bottom)) {
+            .concert-detail-overlay {
+                padding-bottom: max(5rem, calc(5rem + env(safe-area-inset-bottom))) !important;
+            }
         }
         /* 統一可見卷軸樣式；.no-scrollbar 仍維持原本的隱藏設定 */
         *::-webkit-scrollbar { width: 5px; height: 5px; }
@@ -2893,24 +2905,18 @@ function AddScheduleModal({ initialData, onSave, onDelete, onClose }) {
 
 function EventDetailModal({ event, onClose, onDelete, onEdit }) {
     useEffect(() => {
-        if (window.lucide) {
-            try {
-                window.lucide.createIcons();
-            } catch (e) {}
-        }
-    }, [event]);
-
-    // iOS standalone 模式可能將底部安全區畫在 body，而非 fixed overlay。
-    // 面板開啟期間將 html/body 背景切為黑色，關閉時自動還原 class。
-    useEffect(() => {
-        if (!event) return undefined;
+        // iOS 加入主畫面模式會把 body 底部安全區背景獨立顯示；
+        // 詳細視窗開啟期間同步將 html/body 背景切成遮罩黑色。
         const html = document.documentElement;
         const body = document.body;
-        html.classList.add('event-detail-open');
-        body.classList.add('event-detail-open');
+        html.classList.add('ios-modal-active');
+        body.classList.add('ios-modal-active');
+        if (window.lucide) {
+            try { window.lucide.createIcons(); } catch (e) {}
+        }
         return () => {
-            html.classList.remove('event-detail-open');
-            body.classList.remove('event-detail-open');
+            html.classList.remove('ios-modal-active');
+            body.classList.remove('ios-modal-active');
         };
     }, [event]);
 
@@ -2924,20 +2930,9 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         : [];
 
     return ReactDOM.createPortal((
-        /* 直接掛載 body，避開 app-container 的定位與堆疊上下文；遮罩延伸到底部安全區。 */
-        <div 
-            className="fixed inset-0 bg-black/85 flex items-center justify-center p-4 pt-14 pb-20 overflow-hidden"
-            style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 'calc(-1 * env(safe-area-inset-bottom, 0px))',
-                minHeight: '100vh',
-                minHeight: '100dvh',
-                zIndex: 2147483000,
-                backgroundColor: 'rgba(0, 0, 0, 0.85)'
-            }}
+        /* Portal 脫離 .app-container，避免 iOS fixed 定位被內層容器限制 */
+        <div
+            className="concert-detail-overlay fixed inset-0 bg-black/85 flex items-center justify-center p-4 pt-14 pb-20 z-[2147483000] overflow-hidden"
             onClick={onClose}
         >
 
@@ -3149,6 +3144,10 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         </div>
     ), document.body);
 }
+
+
+
+
 function LeafletMapSection({ events, stats, venueVersion, getGoogleMapsUrl, onDelete, onEdit }) {
                 const mapRef = useRef(null);
                 const mapInst = useRef(null);

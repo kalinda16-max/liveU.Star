@@ -2887,8 +2887,6 @@ function AddScheduleModal({ initialData, onSave, onDelete, onClose }) {
 function EventDetailModal({ event, onClose, onDelete, onEdit }) {
     const [detailBounds, setDetailBounds] = useState({ top: 120, bottom: 100 });
 
-    // 遮罩永遠覆蓋整個視窗（包含 iPhone 安全區域）；只有面板本身
-    // 被限制在搜尋欄下緣與「藝文紀錄」導覽按鈕上緣之間。
     useEffect(() => {
         if (!event) return;
         const measureAnchors = () => {
@@ -2943,21 +2941,18 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         <div
             className="liveu-event-detail-overlay overflow-hidden"
             style={{
-                /* 使用 fixed 四邊定位，不指定 100vh 高度，避免 iOS Safari / 主畫面模式
-                   的 100vh 未涵蓋底部 Home Indicator 安全區域而露出綠色背景。 */
-                position: 'fixed',
-                inset: 0,
-                width: '100%',
-                height: 'auto',
-                minHeight: '100dvh',
-                boxSizing: 'border-box',
-                margin: 0,
-                padding: 0,
-                backgroundColor: 'rgba(0, 0, 0, 0.92)',
-                zIndex: 2147483647,
-                isolation: 'isolate',
-                touchAction: 'none'
-            }}
+  position: 'fixed',
+  top: 0,
+  left: 0,
+  right: 0,
+  bottom: '-60px', // 或 'calc(-1 * env(safe-area-inset-bottom, 34px))'
+  width: '100%',
+  height: 'calc(100vh + 60px)', // 直接往下多延伸蓋過 Home Indicator
+  minHeight: '100vh',
+  backgroundColor: 'rgba(0, 0, 0, 0.94)',
+  zIndex: 2147483647,
+  touchAction: 'none'
+}}
             onClick={onClose}
         >
             {/* 遮罩由 fixed inset:0 延伸至螢幕四邊（含上下安全區域）；面板上緣對齊搜尋欄上緣，下緣停在藝文紀錄導覽列上緣。 */}

@@ -108,8 +108,9 @@
     left: 0 !important;
     right: 0 !important;
 
-    padding: 0 12px 0 12px !important;
-    background-color: #161D15 !important;
+    padding: 0 12px !important;
+    background: transparent !important;
+
     z-index: 999999 !important;
 }
 
@@ -118,10 +119,13 @@
     padding-top: 2px !important;
     padding-bottom: 0 !important;
 
-    /* 只移動按鈕列，不移動底圖 */
-    transform: translateY(
-        min(14px, calc(env(safe-area-inset-bottom, 0px) * 0.4))
-    );
+    /* 不再使用 translateY */
+    transform: none !important;
+}
+
+.bottom-nav-container button {
+    padding-top: 2px !important;
+    padding-bottom: 0 !important;
 }
 
 .bottom-nav-container button {
@@ -137,7 +141,7 @@
             right: 0 !important;
             bottom: 0 !important;
             flex-shrink: 0;
-            z-index: 99999 !important;
+            z-index: 1000000 !important;
             backdrop-filter: blur(5px);
             -webkit-backdrop-filter: blur(5px);
         }

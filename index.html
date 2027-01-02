@@ -108,7 +108,7 @@
     left: 0 !important;
     right: 0 !important;
     background-color: #161D15 !important; 
-    padding: 0px 16px calc(env(safe-area-inset-bottom, 0px) - 6px) 16px !important;
+    padding: 0px 16px calc(env(safe-area-inset-bottom, 0px) - 18px) 16px !important;
     z-index: 999999 !important;
 }
 
@@ -2899,12 +2899,17 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
             const searchRect = search?.getBoundingClientRect();
             const navRect = archiveNav?.getBoundingClientRect();
             const viewportHeight = window.visualViewport?.height || window.innerHeight;
-            if (searchRect && navRect) {
-                const top = Math.max(0, Math.round(searchRect.top));
-                const bottom = Math.max(0, Math.round(window.innerHeight - navRect.top));
-                setDetailBounds({ top, bottom });
-            }
-        };
+            if (searchRect && navRect && navRect.top > searchRect.bottom) {
+        // 至少保留安全上緣（避免衝進劉海），並以搜尋欄下緣或上緣作基準
+        const minTop = 56;
+        const top = Math.max(minTop, Math.round(searchRect.top));
+        const bottom = Math.max(
+            Math.round(viewportHeight - navRect.top),
+            Math.round(window.innerHeight - navRect.bottom)
+        );
+        setDetailBounds({ top, bottom });
+    }
+};
         measureAnchors();
         const raf = requestAnimationFrame(measureAnchors);
         window.addEventListener('resize', measureAnchors);

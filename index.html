@@ -102,18 +102,15 @@
         #map-wrapper { flex: 1; width: 100%; position: relative; overflow: hidden; display: flex; flex-direction: column; z-index: 1 !important; }
         #map { width: 100% !important; height: 100% !important; z-index: 1 !important; background: #000000 !important; }
         
-        .bottom-nav-container {
+        ..bottom-nav-container {
     position: fixed !important;
     bottom: 0 !important;
     left: 0 !important;
     right: 0 !important;
-    padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 0px) 16px !important;
+    background-color: #121212 !important; /* 換成滿版黑底（與 header 一致），徹底蓋住綠色 */
+    border-top: 1px solid rgba(115, 124, 117, 0.3);
+    padding: 8px 16px calc(env(safe-area-inset-bottom, 0px) + 4px) 16px !important;
     z-index: 999999 !important;
-    pointer-events: none;
-}
-
-.bottom-nav-container .liquid-glass-bar {
-    pointer-events: auto;
 }
 
         .modal-overlay {

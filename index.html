@@ -81,7 +81,6 @@
         *::-webkit-scrollbar-track { background: #232B25; border-radius: 9999px; }
         *::-webkit-scrollbar-thumb { background: #737C75; border-radius: 9999px; }
         *::-webkit-scrollbar-thumb:hover { background: #737C75; }
-        * { scrollbar-width: thin; scrollbar-color: #737C75 #232B25; }
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         
@@ -109,6 +108,13 @@
             right: 0 !important;
             flex-shrink: 0;
             z-index: 999999 !important;
+        }
+
+        body.liveu-modal-open footer,
+        body.liveu-modal-open .bottom-nav,
+        body.liveu-modal-open .bottom-nav-container {
+        z-index: 0 !important;
+        pointer-events: none;
         }
 
         .modal-overlay {
@@ -2893,6 +2899,7 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
 
         const prevOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
+        document.body.classList.add('liveu-modal-open');
 
         const measureAnchors = () => {
             const search = document.querySelector('input[placeholder="搜尋名稱、場館、藝人..."]');
@@ -2925,6 +2932,7 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
 
         return () => {
             document.body.style.overflow = prevOverflow;
+            document.body.classList.remove('liveu-modal-open');
             cancelAnimationFrame(raf);
             window.removeEventListener('resize', measureAnchors);
             window.removeEventListener('orientationchange', measureAnchors);

@@ -2901,7 +2901,7 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
             if (searchRect && navRect) {
                 const top = Math.max(0, Math.round(searchRect.top));
                 const bottom = Math.max(0, Math.round(window.innerHeight - navRect.top));
-                setDetailBounds({ top: top + 100, bottom: bottom + 100 });
+                setDetailBounds({ top, bottom });
             }
         };
         measureAnchors();
@@ -2943,18 +2943,21 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         <div
             className="liveu-event-detail-overlay overflow-hidden"
             style={{
-    position: 'fixed',
-    top: '-100px',
-    left: 0,
-    right: 0,
-    bottom: '-100px',
-    margin: 0,
-    paddingTop: '100px',
-    paddingBottom: '100px',
-    backgroundColor: 'rgba(0, 0, 0, 0.92)',
-    zIndex: 2147483647,
-    touchAction: 'none'
-}}
+                /* 使用 fixed 四邊定位，不指定 100vh 高度，避免 iOS Safari / 主畫面模式
+                   的 100vh 未涵蓋底部 Home Indicator 安全區域而露出綠色背景。 */
+                position: 'fixed',
+                inset: 0,
+                width: '100%',
+                height: 'auto',
+                minHeight: '100dvh',
+                boxSizing: 'border-box',
+                margin: 0,
+                padding: 0,
+                backgroundColor: 'rgba(0, 0, 0, 0.92)',
+                zIndex: 2147483647,
+                isolation: 'isolate',
+                touchAction: 'none'
+            }}
             onClick={onClose}
         >
             {/* 遮罩由 fixed inset:0 延伸至螢幕四邊（含上下安全區域）；面板上緣對齊搜尋欄上緣，下緣停在藝文紀錄導覽列上緣。 */}

@@ -3005,20 +3005,29 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
 
     return ReactDOM.createPortal((
         <div
-            className="liveu-event-detail-overlay overflow-hidden"
-            style={{
-                position: 'fixed',
-                inset: 0,
-                boxSizing: 'border-box',
-                margin: 0,
-                padding: 0,
-                backgroundColor: 'rgba(0, 0, 0, 0.92)',
-                zIndex: 2147483647,
-                isolation: 'isolate',
-                touchAction: 'none'
-            }}
-            onClick={onClose}
-        >
+    className="liveu-event-detail-overlay overflow-hidden"
+    style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+
+        // 向下延伸到 Home Indicator 安全區域
+        bottom: 'calc(-1 * env(safe-area-inset-bottom, 0px))',
+
+        boxSizing: 'border-box',
+        margin: 0,
+        padding: 0,
+
+        // 使用純黑，避免底下全域綠色透出
+        backgroundColor: '#000000',
+
+        zIndex: 2147483647,
+        isolation: 'isolate',
+        touchAction: 'none'
+    }}
+    onClick={onClose}
+>
             <div
                 className="absolute left-0 right-0 flex items-center justify-center px-3 py-2 overflow-hidden"
                 style={{

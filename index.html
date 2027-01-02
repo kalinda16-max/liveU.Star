@@ -2956,18 +2956,18 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         <div
             className="liveu-event-detail-overlay overflow-hidden"
             style={{
-                position: 'fixed',
-                inset: 0,
-                width: '100%',
-                minHeight: '100dvh',
-                boxSizing: 'border-box',
-                margin: 0,
-                padding: 0,
-                backgroundColor: '#000000',
-                zIndex: 2147483647,
-                isolation: 'isolate',
-                touchAction: 'none'
-            }}
+    position: 'fixed',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    width: '100vw',
+    height: '100%',
+    minHeight: '100dvh',
+    paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+    backgroundColor: 'rgba(0, 0, 0, 0.92)',
+    zIndex: 2147483647,
+}}
             onClick={onClose}
         >
             <div

@@ -108,13 +108,13 @@
     left: 0 !important;
     right: 0 !important;
     background-color: #3a1f1f !important; 
-    padding: 4px 16px max(8px, env(safe-area-inset-bottom, 0px)) 16px !important;
+    padding: 2px 16px env(safe-area-inset-bottom, 0px) 16px !important;
     z-index: 999999 !important;
 }
 
 .bottom-nav-container button {
-    padding-top: 4px;
-    padding-bottom: max(4px, calc(env(safe-area-inset-bottom, 0px) * 0.25));
+    padding-top: 2px;
+    padding-bottom: 0px;
 }
 
         .modal-overlay {
@@ -2950,12 +2950,9 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         : [];
 
     return ReactDOM.createPortal((
-        /* 遮罩透過 Portal 直接掛載至 document.body，避免被 app-container 的高度或定位上下文裁切。 */
         <div
             className="liveu-event-detail-overlay overflow-hidden"
             style={{
-                /* 使用 fixed 四邊定位，不指定 100vh 高度，避免 iOS Safari / 主畫面模式
-                   的 100vh 未涵蓋底部 Home Indicator 安全區域而露出綠色背景。 */
                 position: 'fixed',
                 inset: 0,
                 boxSizing: 'border-box',
@@ -2968,7 +2965,6 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
             }}
             onClick={onClose}
         >
-            {/* 遮罩由 fixed inset:0 延伸至螢幕四邊（含上下安全區域）；面板上緣對齊搜尋欄上緣，下緣停在藝文紀錄導覽列上緣。 */}
             <div
                 className="absolute left-0 right-0 flex items-center justify-center px-3 py-2 overflow-hidden"
                 style={{

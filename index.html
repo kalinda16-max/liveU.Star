@@ -71,11 +71,23 @@
             outline: none !important;
             -webkit-tap-highlight-color: transparent !important;
         }
-        html, body {
-            margin: 0; padding: 0; width: 100vw; height: 100%; max-width: 100vw;
-            overflow-x: hidden !important; overflow-y: hidden !important;
-            background-color: #161D15; color: #EFF0EA; touch-action: manipulation;
-        }
+        html {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    background-color: #161D15;
+}
+body {
+    margin: 0; padding: 0;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden !important;
+    background-color: #161D15;
+    color: #EFF0EA;
+    touch-action: manipulation;
+}
         /* 統一可見卷軸樣式；.no-scrollbar 仍維持原本的隱藏設定 */
         *::-webkit-scrollbar { width: 5px; height: 5px; }
         *::-webkit-scrollbar-track { background: #232B25; border-radius: 9999px; }

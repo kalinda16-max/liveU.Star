@@ -108,13 +108,13 @@
     left: 0 !important;
     right: 0 !important;
     background-color: #3a1f1f !important; 
-    padding: 2px 16px max(0px, calc(env(safe-area-inset-bottom, 0px) - 18px)) 16px !important;
+    padding: 4px 16px max(8px, env(safe-area-inset-bottom, 0px)) 16px !important;
     z-index: 999999 !important;
 }
 
 .bottom-nav-container button {
-    padding-top: 2px;
-    padding-bottom: 2px;
+    padding-top: 4px;
+    padding-bottom: max(4px, calc(env(safe-area-inset-bottom, 0px) * 0.25));
 }
 
         .modal-overlay {
@@ -2958,9 +2958,6 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
                    的 100vh 未涵蓋底部 Home Indicator 安全區域而露出綠色背景。 */
                 position: 'fixed',
                 inset: 0,
-                width: '100%',
-                height: 'auto',
-                minHeight: '100dvh',
                 boxSizing: 'border-box',
                 margin: 0,
                 padding: 0,

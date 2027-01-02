@@ -112,9 +112,15 @@
     z-index: 999999 !important;
 }
 
-.bottom-nav-container button {
-    padding-top: 2px;
-    padding-bottom: 0px;
+.bottom-nav-container::after {
+    content: "";
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: env(safe-area-inset-bottom, 0px);
+    background-color: #3a1f1f;
+    pointer-events: none;
 }
 
         .modal-overlay {

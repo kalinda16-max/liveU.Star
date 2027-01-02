@@ -102,25 +102,26 @@
         #map-wrapper { flex: 1; width: 100%; position: relative; overflow: hidden; display: flex; flex-direction: column; z-index: 1 !important; }
         #map { width: 100% !important; height: 100% !important; z-index: 1 !important; background: #000000 !important; }
         
-        .ios-safe-area-bottom-cover {
-    position: fixed !important;
-    left: 0 !important;
-    right: 0 !important;
-    bottom: 0 !important;
-    height: env(safe-area-inset-bottom, 0px);
-    background-color: #3a1f1f;
-    pointer-events: none;
-    z-index: 999998 !important;
-}
-
-.bottom-nav-container {
+        .bottom-nav-container {
     position: fixed !important;
     bottom: 0 !important;
     left: 0 !important;
     right: 0 !important;
     background-color: #3a1f1f !important;
-    padding: 2px 16px env(safe-area-inset-bottom, 0px) 16px !important;
+    padding: 0 12px env(safe-area-inset-bottom, 0px) 12px !important;
     z-index: 999999 !important;
+}
+
+.bottom-nav-container .liquid-glass-bar {
+    margin-bottom: 0 !important;
+    padding-top: 2px !important;
+    padding-bottom: 0 !important;
+}
+
+.bottom-nav-container button {
+    padding-top: 2px !important;
+    padding-bottom: 0px !important;
+    transform-origin: center bottom;
 }
 
         .modal-overlay {
@@ -2347,14 +2348,14 @@ const handleSaveMerchandise = (data) => {
                         </main>
 
                         <nav className="bottom-nav-container w-full">
-                            <div className="liquid-glass-bar py-1 flex items-center justify-around max-w-sm mx-auto shadow-2xl">
+                            <div className="liquid-glass-bar py-0.5 flex items-center justify-around max-w-sm mx-auto shadow-2xl">
                                 {NAV_ITEMS.map((item) => {
                                     const isActive = activeTab === item.id;
                                     return (
                                         <button
                                             key={item.id}
                                             onClick={() => setActiveTab(item.id)}
-                                            className={`flex-1 flex flex-col items-center justify-center py-2 px-1 rounded-full transition-all duration-300 relative outline-none focus:outline-none focus-visible:outline-none border border-transparent ${
+                                            className={`flex-1 flex flex-col items-center justify-center py-1 px-1 rounded-full transition-all duration-300 relative outline-none focus:outline-none focus-visible:outline-none border border-transparent ${
                                                 isActive 
                                                     ? 'liquid-tab-active font-bold scale-105' 
                                                     : 'text-[#D2CABF]/70 hover:text-[#EFF0EA] active:scale-95'

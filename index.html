@@ -2938,20 +2938,24 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
         ? event.extraImgs
         : [];
 
-    return (
-        /* 點擊最外層黑色半透明背景時觸發 onClose() */
+    return ReactDOM.createPortal((
+        /* 遮罩透過 Portal 直接掛載至 document.body，避免被 app-container 的高度或定位上下文裁切。 */
         <div
-            className="fixed inset-0 w-full h-[100dvh] bg-black/85 z-[2147483001] overflow-hidden"
+            className="fixed inset-0 w-screen h-screen bg-black/85 z-[2147483647] overflow-hidden"
             style={{
+                position: 'fixed',
                 top: 0,
                 right: 0,
                 bottom: 0,
                 left: 0,
-                height: '100dvh',
-                minHeight: '100%',
-                paddingTop: 'env(safe-area-inset-top, 0px)',
-                paddingBottom: 'env(safe-area-inset-bottom, 0px)',
-                boxSizing: 'border-box'
+                width: '100vw',
+                height: '100vh',
+                minHeight: '100vh',
+                boxSizing: 'border-box',
+                margin: 0,
+                padding: 0,
+                backgroundColor: 'rgba(0, 0, 0, 0.85)',
+                zIndex: 2147483647
             }}
             onClick={onClose}
         >
@@ -3172,7 +3176,7 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
             </div>
             </div>
         </div>
-    );
+    ), document.body);
 }
 
 

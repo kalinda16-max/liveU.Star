@@ -2887,68 +2887,78 @@ function AddScheduleModal({ initialData, onSave, onDelete, onClose }) {
 function EventDetailModal({ event, onClose, onDelete, onEdit }) {
     const [detailBounds, setDetailBounds] = useState({ top: 120, bottom: 100 });
 
-    // 遮罩永遠覆蓋整個視窗（包含 iPhone 安全區域）；只有面板本身
-    // 被限制在搜尋欄下緣與「藝文紀錄」導覽按鈕上緣之間。
+    // 遮罩永遠覆蓋整個視窗（包含 iPhone 安全區域）；面板限制在搜尋欄與「藝文紀錄」導覽列之間。
     useEffect(() => {
         if (!event) return;
+
+        const prevOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
         const measureAnchors = () => {
             const search = document.querySelector('input[placeholder="搜尋名稱、場館、藝人..."]');
             const archiveNav = Array.from(document.querySelectorAll('.bottom-nav-container button'))
                 .find(button => (button.innerText || '').includes('藝文紀錄'));
             const searchRect = search?.getBoundingClientRect();
             const navRect = archiveNav?.getBoundingClientRect();
-            const viewportHeight = window.visualViewport?.height || window.innerHeight;
+            const vv = window.visualViewport;
+            const layoutHeight = vv ? vv.height + vv.offsetTop : window.innerHeight;
+
             if (searchRect && navRect) {
                 const top = Math.max(0, Math.round(searchRect.top));
-                const bottom = Math.max(0, Math.round(window.innerHeight - navRect.top));
+                const bottom = Math.max(0, Math.round(layoutHeight - navRect.top));
                 setDetailBounds({ top, bottom });
             }
         };
+
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') onClose?.();
+        };
+
         measureAnchors();
         const raf = requestAnimationFrame(measureAnchors);
         window.addEventListener('resize', measureAnchors);
         window.addEventListener('orientationchange', measureAnchors);
         window.addEventListener('scroll', measureAnchors, true);
+        window.addEventListener('keydown', handleKeyDown);
         window.visualViewport?.addEventListener('resize', measureAnchors);
         window.visualViewport?.addEventListener('scroll', measureAnchors);
+
         return () => {
+            document.body.style.overflow = prevOverflow;
             cancelAnimationFrame(raf);
             window.removeEventListener('resize', measureAnchors);
             window.removeEventListener('orientationchange', measureAnchors);
             window.removeEventListener('scroll', measureAnchors, true);
+            window.removeEventListener('keydown', handleKeyDown);
             window.visualViewport?.removeEventListener('resize', measureAnchors);
             window.visualViewport?.removeEventListener('scroll', measureAnchors);
         };
-    }, [event]);
+    }, [event, onClose]);
 
     useEffect(() => {
-        if (window.lucide) {
+        if (!event || !window.lucide) return;
+        const raf = requestAnimationFrame(() => {
             try {
                 window.lucide.createIcons();
             } catch (e) {}
-        }
+        });
+        return () => cancelAnimationFrame(raf);
     }, [event]);
 
     if (!event) return null;
 
     const cat = CATEGORIES[event.type] || CATEGORIES.concert;
     const musicEmbed = parseMusicEmbedUrl(event.appleMusicUrl || event.spotifyUrl);
-
-    const extraImgs = Array.isArray(event.extraImgs)
-        ? event.extraImgs
-        : [];
+    const extraImgs = Array.isArray(event.extraImgs) ? event.extraImgs : [];
+    const isCancelled = event.status === 'cancelled';
 
     return ReactDOM.createPortal((
-        /* 遮罩透過 Portal 直接掛載至 document.body，避免被 app-container 的高度或定位上下文裁切。 */
         <div
             className="liveu-event-detail-overlay overflow-hidden"
             style={{
-                /* 使用 fixed 四邊定位，不指定 100vh 高度，避免 iOS Safari / 主畫面模式
-                   的 100vh 未涵蓋底部 Home Indicator 安全區域而露出綠色背景。 */
                 position: 'fixed',
                 inset: 0,
                 width: '100%',
-                height: 'auto',
                 minHeight: '100dvh',
                 boxSizing: 'border-box',
                 margin: 0,
@@ -2960,7 +2970,6 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
             }}
             onClick={onClose}
         >
-            {/* 遮罩由 fixed inset:0 延伸至螢幕四邊（含上下安全區域）；面板上緣對齊搜尋欄上緣，下緣停在藝文紀錄導覽列上緣。 */}
             <div
                 className="absolute left-0 right-0 flex items-center justify-center px-3 py-2 overflow-hidden"
                 style={{
@@ -2970,212 +2979,196 @@ function EventDetailModal({ event, onClose, onDelete, onEdit }) {
                     touchAction: 'pan-y'
                 }}
             >
-            {/* 唯一外框：保留原有金色漸層框線、圓角、陰影與內容功能。 */}
-            <div
-                className="concert-detail-box w-full max-w-sm relative"
-                style={{ maxHeight: '100%', height: '100%', minHeight: 0 }}
-                onClick={(e) => e.stopPropagation()}
-            >
+                <div
+                    className="concert-detail-box w-full max-w-sm relative"
+                    style={{ maxHeight: '100%', height: '100%', minHeight: 0 }}
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <div className="concert-detail-content text-[#EFF0EA] flex flex-col h-full min-h-0">
+                        <style>{`
+                            .concert-detail-scroll::-webkit-scrollbar {
+                                width: 4px;
+                            }
+                            .concert-detail-scroll::-webkit-scrollbar-track {
+                                background: transparent;
+                            }
+                            .concert-detail-scroll::-webkit-scrollbar-thumb {
+                                background: rgba(163, 173, 165, .45);
+                                border-radius: 9999px;
+                            }
+                            .concert-detail-scroll::-webkit-scrollbar-thumb:hover {
+                                background: rgba(197, 171, 137, .7);
+                            }
+                            .concert-detail-scroll {
+                                scrollbar-width: thin;
+                                scrollbar-color: rgba(163, 173, 165, .45) transparent;
+                            }
+                        `}</style>
 
-                <div className="concert-detail-content text-[#EFF0EA]">
-
-                    <style>{`
-                        .concert-detail-scroll::-webkit-scrollbar {
-                            width: 4px;
-                        }
-
-                        .concert-detail-scroll::-webkit-scrollbar-track {
-                            background: transparent;
-                        }
-
-                        .concert-detail-scroll::-webkit-scrollbar-thumb {
-                            background: rgba(163, 173, 165, .45);
-                            border-radius: 9999px;
-                        }
-
-                        .concert-detail-scroll::-webkit-scrollbar-thumb:hover {
-                            background: rgba(197, 171, 137, .7);
-                        }
-
-                        .concert-detail-scroll {
-                            scrollbar-width: thin;
-                            scrollbar-color: rgba(163, 173, 165, .45) transparent;
-                        }
-                    `}</style>
-
-                    {/* 1. 封面區 */}
-                    <div className="relative h-48 shrink-0 overflow-hidden flex items-center justify-center bg-transparent">
-
-                        {event.coverImg ? (
-                            <img
-                                src={event.coverImg}
-                                alt={event.title || '演出封面'}
-                                className="w-full h-full object-cover"
-                            />
-                        ) : (
-                            <div className="w-full h-full bg-transparent" />
-                        )}
-
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#111812] via-[#111812]/40 to-transparent pointer-events-none">
-
-                            <div className="absolute bottom-4 left-5 right-5 pointer-events-none">
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${cat.badgeBg} inline-flex items-center gap-1 mb-1 shadow`}>
-                                <CategoryIcon cat={cat} sizeClass="w-3 h-3" />
-                                {cat.label}
-                            </span>
-
-                            <h2 className="text-white font-black text-sm leading-tight drop-shadow whitespace-pre-line">{event.title}</h2>
-                            </div>
-
-                        </div>
-                    </div>
-
-                    {/* 2. 中間資訊區：完全融入外框，不使用內嵌卡片 */}
-                    <div className="px-5 pt-3 pb-5 space-y-3.5 overflow-y-auto overflow-x-hidden flex-1 min-h-0 text-xs">
-
-                        {/* 演出藝人 / 主辦單位 */}
-                        <div className="grid grid-cols-2 gap-x-5">
-
-                            <div className="min-w-0 flex flex-col gap-0">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">ARTIST</span>
-                                <p className="text-[11px] text-[#E2C9A1] break-words">{event.artist || '未填寫'}</p>
-                            </div>
-
-                            <div className="min-w-0 flex flex-col gap-0">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">ORGANIZER</span>
-                                <p className="text-[11px] text-[#EFF0EA] break-words">
-                                    {event.organizer || '未填寫'}</p>
-                            </div>
-
-                        </div>
-
-                        {/* 演出日期 / 票價 */}
-                        <div className="grid grid-cols-2 gap-x-5">
-                            <div className="min-w-0 flex flex-col gap-0">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">EVENT DATE</span>
-                                <p className="text-[11px] text-[#EFF0EA] font-mono">{event.date || '未填寫'}</p>
-                            </div>
-                            <div className="min-w-0 flex flex-col gap-0">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">PRICE</span>
-                                <p className="text-[11px] text-[#E2C9A1] font-semibold">NT$ {Number(event.cost || 0).toLocaleString()}</p>
-                            </div>
-                        </div>
-
-                        {/* 入場時間 / 開演時間 */}
-<div className="grid grid-cols-2 gap-x-5">
-    <div className="flex flex-col gap-0">
-        <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">DOOR TIME</span>
-        <p className="text-[11px] text-[#EFF0EA]">{event.doorTime || '未填寫'}</p>
-    </div>
-    <div className="flex flex-col gap-0">
-        <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">START TIME</span>
-        <p className="text-[11px] text-[#EFF0EA]">{event.time || '未填寫'}</p>
-    </div>
-</div>
-
-{/* 座位資訊 + 參戰狀態標籤（對齊上方兩欄結構） */}
-<div className="grid grid-cols-2 gap-x-5 items-center">
-    <div className="min-w-0 flex flex-col gap-0">
-        <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">SEAT INFORMATION</span>
-        <p className="text-[11px] text-[#EFF0EA] break-words">{event.detailSeat || '未填寫'}</p>
-    </div>
-
-    <div className="flex items-center justify-start">
-        <img
-            src={event.status === 'cancelled' ? 'image/images/cancelled.png' : 'image/images/joined.png'}
-            alt={event.status === 'cancelled' ? '參戰取消' : '參戰'}
-            className="h-10 w-auto object-contain shrink-0 select-none pointer-events-none"
-        />
-    </div>
-</div>
-
-                        {/* 場館資訊 */}
-                        <div className="flex flex-col gap-0">
-                            <div className="flex items-baseline gap-2">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">VENUE</span>
-                                <span className="text-[10px] text-[#E2C9A1]">{event.countryName || '台灣'}</span>
-                            </div>
-                            <p className="text-[11px] text-[#EFF0EA] break-words">{event.venue || '未填寫'}</p>
-                            <p className="text-[9px] text-[#A5B0A5] mt-0.5 break-words">{event.venueAddress || ''}</p>
-                        </div>
-
-                        {/* Spotify / Apple Music 音樂預覽 */}
-                        {musicEmbed && (
-                            <div className="flex flex-col gap-1">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">{musicEmbed.provider} MUSIC PREVIEW</span>
-                                <iframe
-                                    src={musicEmbed.src}
-                                    width="100%"
-                                    height={musicEmbed.height}
-                                    frameBorder="0"
-                                    allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
-                                    title={`${musicEmbed.provider} Music Preview`}
-                                    className="rounded-xl opacity-90"
+                        {/* 1. 封面區 */}
+                        <div className="relative h-48 shrink-0 overflow-hidden flex items-center justify-center bg-transparent">
+                            {event.coverImg ? (
+                                <img
+                                    src={event.coverImg}
+                                    alt={event.title || '演出封面'}
+                                    className="w-full h-full object-cover"
                                 />
-                            </div>
-                        )}
+                            ) : (
+                                <div className="w-full h-full bg-transparent" />
+                            )}
 
-                        {/* 心得筆記 */}
-                        {event.notes && (
-                            <div className="flex flex-col gap-0">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">NOTES</span>
-                                <p className="text-[11px] leading-relaxed text-[#EFF0EA] whitespace-pre-wrap break-words">{event.notes}</p>
-                            </div>
-                        )}
-
-                        {/* 補充照片 */}
-                        {extraImgs.length > 0 && (
-                            <div className="flex flex-col gap-1.5">
-                                <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">GALLERY</span>
-                                <div className="grid grid-cols-2 gap-2">
-                                    {extraImgs.map((img, idx) => (
-                                        <div
-                                            key={idx}
-                                            className="w-full h-28 rounded-xl overflow-hidden border border-[#C5AB89]/30">
-                                            <img
-                                                src={img}
-                                                alt={`Detail Extra ${idx + 1}`}
-                                                className="w-full h-full object-cover"/>
-                                        </div>
-                                    ))}
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#111812] via-[#111812]/40 to-transparent pointer-events-none">
+                                <div className="absolute bottom-4 left-5 right-5 pointer-events-none">
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${cat.badgeBg} inline-flex items-center gap-1 mb-1 shadow`}>
+                                        <CategoryIcon cat={cat} sizeClass="w-3 h-3" />
+                                        {cat.label}
+                                    </span>
+                                    <h2 className="text-white font-black text-sm leading-tight drop-shadow whitespace-pre-line">
+                                        {event.title}
+                                    </h2>
                                 </div>
                             </div>
-                        )}
+                        </div>
+
+                        {/* 2. 中間資訊區 */}
+                        <div className="concert-detail-scroll px-5 pt-3 pb-5 space-y-3.5 overflow-y-auto overflow-x-hidden flex-1 min-h-0 text-xs">
+                            <div className="grid grid-cols-2 gap-x-5">
+                                <div className="min-w-0 flex flex-col gap-0">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">ARTIST</span>
+                                    <p className="text-[11px] text-[#E2C9A1] break-words">{event.artist || '未填寫'}</p>
+                                </div>
+                                <div className="min-w-0 flex flex-col gap-0">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">ORGANIZER</span>
+                                    <p className="text-[11px] text-[#EFF0EA] break-words">{event.organizer || '未填寫'}</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-x-5">
+                                <div className="min-w-0 flex flex-col gap-0">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">EVENT DATE</span>
+                                    <p className="text-[11px] text-[#EFF0EA] font-mono">{event.date || '未填寫'}</p>
+                                </div>
+                                <div className="min-w-0 flex flex-col gap-0">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">PRICE</span>
+                                    <p className="text-[11px] text-[#E2C9A1] font-semibold">
+                                        NT$ {Number(event.cost || 0).toLocaleString()}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-x-5">
+                                <div className="flex flex-col gap-0">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">DOOR TIME</span>
+                                    <p className="text-[11px] text-[#EFF0EA]">{event.doorTime || '未填寫'}</p>
+                                </div>
+                                <div className="flex flex-col gap-0">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">START TIME</span>
+                                    <p className="text-[11px] text-[#EFF0EA]">{event.time || '未填寫'}</p>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-x-5 items-center">
+                                <div className="min-w-0 flex flex-col gap-0">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">SEAT INFORMATION</span>
+                                    <p className="text-[11px] text-[#EFF0EA] break-words">{event.detailSeat || '未填寫'}</p>
+                                </div>
+                                <div className="flex items-center justify-start">
+                                    <img
+                                        src={isCancelled ? 'image/images/cancelled.png' : 'image/images/joined.png'}
+                                        alt={isCancelled ? '參戰取消' : '參戰'}
+                                        className="h-10 w-auto object-contain shrink-0 select-none pointer-events-none"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex flex-col gap-0">
+                                <div className="flex items-baseline gap-2">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">VENUE</span>
+                                    <span className="text-[10px] text-[#E2C9A1]">{event.countryName || '台灣'}</span>
+                                </div>
+                                <p className="text-[11px] text-[#EFF0EA] break-words">{event.venue || '未填寫'}</p>
+                                {event.venueAddress && (
+                                    <p className="text-[9px] text-[#A5B0A5] mt-0.5 break-words">{event.venueAddress}</p>
+                                )}
+                            </div>
+
+                            {musicEmbed && (
+                                <div className="flex flex-col gap-1">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">
+                                        {musicEmbed.provider} MUSIC PREVIEW
+                                    </span>
+                                    <iframe
+                                        src={musicEmbed.src}
+                                        width="100%"
+                                        height={musicEmbed.height}
+                                        frameBorder="0"
+                                        allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
+                                        title={`${musicEmbed.provider} Music Preview`}
+                                        className="rounded-xl opacity-90"
+                                    />
+                                </div>
+                            )}
+
+                            {event.notes && (
+                                <div className="flex flex-col gap-0">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">NOTES</span>
+                                    <p className="text-[11px] leading-relaxed text-[#EFF0EA] whitespace-pre-wrap break-words">
+                                        {event.notes}
+                                    </p>
+                                </div>
+                            )}
+
+                            {extraImgs.length > 0 && (
+                                <div className="flex flex-col gap-1.5">
+                                    <span className="text-[10px] tracking-wider text-[#A5B0A5] uppercase">GALLERY</span>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {extraImgs.map((img, idx) => (
+                                            <div
+                                                key={`${img}-${idx}`}
+                                                className="w-full h-28 rounded-xl overflow-hidden border border-[#C5AB89]/30"
+                                            >
+                                                <img
+                                                    src={img}
+                                                    alt={`Detail Extra ${idx + 1}`}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* 3. 底部按鈕 */}
+                        <div className="py-3.5 px-5 flex items-center justify-end gap-2 shrink-0">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    onDelete?.(event.id);
+                                    onClose?.();
+                                }}
+                                className="w-10 h-10 rounded-xl bg-transparent hover:bg-red-500/10 text-red-300 border border-red-500/30 backdrop-blur-md flex items-center justify-center active:scale-[0.98] transition-all"
+                                title="刪除紀錄"
+                                aria-label="刪除紀錄"
+                            >
+                                <i data-lucide="trash-2" className="w-4 h-4"></i>
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    onEdit?.(event);
+                                    onClose?.();
+                                }}
+                                className="w-10 h-10 rounded-xl bg-transparent hover:bg-[#E2C9A1]/10 text-[#EADDC9] border border-[#E2C9A1]/40 backdrop-blur-md active:scale-[0.98] transition-all flex items-center justify-center"
+                                title="編輯紀錄"
+                                aria-label="編輯紀錄"
+                            >
+                                <i data-lucide="edit-3" className="w-4 h-4"></i>
+                            </button>
+                        </div>
                     </div>
-
-                    {/* 3. 底部按鈕：移除關閉按鈕，將編輯與刪除圖示靠右下方對齊 */}
-                    <div className="py-3.5 px-5 flex items-center justify-end gap-2 shrink-0">
-                        {/* 刪除圖示按鈕（移到左側） */}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                onDelete(event.id);
-                                onClose();
-                            }}
-                            className="w-10 h-10 rounded-xl bg-transparent hover:bg-red-500/10 text-red-300 border border-red-500/30 backdrop-blur-md flex items-center justify-center active:scale-[0.98] transition-all"
-                            title="刪除紀錄"
-                            aria-label="刪除紀錄"
-                        >
-                            <i data-lucide="trash-2" className="w-4 h-4"></i>
-                        </button>
-
-                        {/* 編輯圖示按鈕（移到右側） */}
-                        <button
-                            type="button"
-                            onClick={() => {
-                                onEdit(event);
-                                onClose();
-                            }}
-                            className="w-10 h-10 rounded-xl bg-transparent hover:bg-[#E2C9A1]/10 text-[#EADDC9] border border-[#E2C9A1]/40 backdrop-blur-md active:scale-[0.98] transition-all flex items-center justify-center"
-                            title="編輯紀錄"
-                            aria-label="編輯紀錄"
-                        >
-                            <i data-lucide="edit-3" className="w-4 h-4"></i>
-                        </button>
-                    </div>
-
                 </div>
-            </div>
             </div>
         </div>
     ), document.body);
